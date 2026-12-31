@@ -1,4 +1,78 @@
 @{
-    ViewData["Title"] = "Admin Stats";
+    Layout = "_Admin";
+    ViewData["Title"] = "Statistics";
 }
-<h1>Statistics</h1>
+
+<div id="admin-app" data-admin-view="stats" v-cloak>
+    <header class="admin-header">
+        <div>
+            <h1 class="title is-3 mb-1">Platform Statistics</h1>
+            <p class="subtitle is-6 has-text-grey">Real-time counts and engagement ratios across PhotoHub.</p>
+        </div>
+        <button type="button" class="button is-light is-small" :class="{ 'is-loading': isLoadingStats }" v-on:click="loadStats">
+            <span class="icon is-small" aria-hidden="true"><i class="fa-solid fa-rotate"></i></span>
+            <span>Refresh</span>
+        </button>
+    </header>
+
+    <div v-if="stats" class="admin-stat-grid">
+        <div class="admin-stat-card">
+            <p class="admin-stat-label">Users</p>
+            <p class="admin-stat-value">{{ stats.usersCount }}</p>
+        </div>
+        <div class="admin-stat-card">
+            <p class="admin-stat-label">Photos</p>
+            <p class="admin-stat-value">{{ stats.photosCount }}</p>
+        </div>
+        <div class="admin-stat-card">
+            <p class="admin-stat-label">Likes</p>
+            <p class="admin-stat-value">{{ stats.likesCount }}</p>
+        </div>
+        <div class="admin-stat-card">
+            <p class="admin-stat-label">Comments</p>
+            <p class="admin-stat-value">{{ stats.commentsCount }}</p>
+        </div>
+    </div>
+
+    <div v-if="stats" class="admin-panel p-5">
+        <h2 class="title is-5 mb-4">Engagement Breakdown</h2>
+        <div class="admin-table-wrap">
+            <table class="table is-fullwidth is-striped">
+                <thead>
+                    <tr>
+                        <th>Metric</th>
+                        <th class="has-text-right">Value</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Average photos per user</td>
+                        <td class="has-text-right has-text-weight-semibold">
+                            {{ stats.usersCount > 0 ? (stats.photosCount / stats.usersCount).toFixed(2) : '0.00' }}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Average likes per photo</td>
+                        <td class="has-text-right has-text-weight-semibold">
+                            {{ stats.photosCount > 0 ? (stats.likesCount / stats.photosCount).toFixed(2) : '0.00' }}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Average comments per photo</td>
+                        <td class="has-text-right has-text-weight-semibold">
+                            {{ stats.photosCount > 0 ? (stats.commentsCount / stats.photosCount).toFixed(2) : '0.00' }}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Total open moderation reports</td>
+                        <td class="has-text-right has-text-weight-semibold">{{ totalOpenReports }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script type="module" src="~/js/pages/admin.js"></script>
+}

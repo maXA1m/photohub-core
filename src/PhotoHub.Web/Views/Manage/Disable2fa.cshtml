@@ -1,7 +1,24 @@
+@using PhotoHub.Web.Views.Manage
 @{
-    ViewData["Title"] = "Disable 2FA";
+    ViewData["Title"] = "Disable two-factor authentication";
+    ViewData[ManageNavPages.ActivePageKey] = ManageNavPages.TwoFactorAuthentication;
 }
-<h1>Disable two-factor authentication</h1>
-<form asp-action="Disable2fa" method="post">
-    <button type="submit">Disable 2FA</button>
-</form>
+
+<div class="box">
+    <h2 class="title is-5 mb-3">Disable Two-Factor Authentication (2FA)</h2>
+
+    <div class="notification is-warning is-light">
+        <p class="mb-2"><strong>This action only disables 2FA.</strong></p>
+        <p>
+            Disabling 2FA does not change the keys used in authenticator apps. If you wish to change the key used in an authenticator app, you should
+            <a asp-controller="Manage" asp-action="ResetAuthenticatorWarning">reset your authenticator keys</a>.
+        </p>
+    </div>
+
+    <form asp-controller="Manage" asp-action="Disable2fa" method="post">
+        <div class="buttons">
+            <button type="submit" class="button is-danger">Disable 2FA</button>
+            <a class="button is-light" asp-controller="Manage" asp-action="TwoFactorAuthentication">Cancel</a>
+        </div>
+    </form>
+</div>

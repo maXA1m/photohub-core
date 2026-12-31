@@ -1,12 +1,59 @@
 @model LoginWith2faViewModel
 @{
     ViewData["Title"] = "Two-factor authentication";
+    var returnUrl = ViewData["ReturnUrl"] as string;
 }
-<h1>Two-factor authentication</h1>
-<form asp-action="LoginWith2fa" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
-    <div asp-validation-summary="All"></div>
-    <input asp-for="RememberMe" type="hidden" />
-    <input asp-for="TwoFactorCode" />
-    <input asp-for="RememberMachine" />
-    <button type="submit">Log in</button>
-</form>
+
+<section class="section">
+    <div class="container" style="max-width: 28rem;">
+        <div class="box p-5">
+            <h1 class="title is-3 mb-2">Two-factor authentication</h1>
+            <p class="subtitle is-6 has-text-grey mb-5">Enter the 6-digit code from your authenticator app.</p>
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="notification is-danger is-light" role="alert">
+                    <div asp-validation-summary="ModelOnly"></div>
+                </div>
+            }
+
+            <form asp-controller="Account"
+                  asp-action="LoginWith2fa"
+                  asp-route-rememberMe="@Model.RememberMe"
+                  asp-route-returnurl="@returnUrl"
+                  method="post">
+                <input asp-for="RememberMe" type="hidden" />
+
+                <div class="field">
+                    <label class="label" asp-for="TwoFactorCode">Authenticator code</label>
+                    <div class="control">
+                        <input asp-for="TwoFactorCode"
+                               class="input"
+                               autocomplete="one-time-code"
+                               inputmode="numeric"
+                               enterkeyhint="done"
+                               required />
+                    </div>
+                    <span asp-validation-for="TwoFactorCode" class="help is-danger"></span>
+                </div>
+
+                <div class="field">
+                    <label class="checkbox">
+                        <input asp-for="RememberMachine" type="checkbox" />
+                        <span>Remember this device</span>
+                    </label>
+                </div>
+
+                <div class="field mt-5">
+                    <button type="submit" class="button is-primary is-fullwidth">Verify code</button>
+                </div>
+            </form>
+
+            <hr />
+            <p class="is-size-7 has-text-centered">
+                Lost access to your authenticator?
+                <a asp-controller="Account" asp-action="LoginWithRecoveryCode" asp-route-returnurl="@returnUrl">Log in with a recovery code</a>
+            </p>
+        </div>
+    </div>
+</section>

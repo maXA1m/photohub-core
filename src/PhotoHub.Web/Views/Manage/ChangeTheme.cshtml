@@ -1,14 +1,100 @@
 @model ChangeThemeViewModel
+@using PhotoHub.Web.Views.Manage
 @{
     ViewData["Title"] = "Appearance";
+    ViewData[ManageNavPages.ActivePageKey] = ManageNavPages.ChangeTheme;
+
+    var accents = new (AccentColor Value, string Label, string Slug)[]
+    {
+        (AccentColor.Info, "Sky Blue", "info"),
+        (AccentColor.Primary, "Teal", "primary"),
+        (AccentColor.Link, "Indigo", "link"),
+        (AccentColor.Success, "Emerald", "success"),
+        (AccentColor.Warning, "Amber", "warning"),
+        (AccentColor.Danger, "Crimson", "danger"),
+    };
 }
-<h1>Appearance</h1>
-@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
-{
-    <p role="status">@Model.StatusMessage</p>
+
+<partial name="_StatusMessage" model="Model.StatusMessage" />
+
+<div class="box">
+    <h2 class="title is-5 mb-2">Appearance &amp; Theme</h2>
+    <p class="subtitle is-6 has-text-grey mb-5">Choose how PhotoHub looks. Changes preview live before you save.</p>
+
+    <form id="theme-settings-form" asp-controller="Manage" asp-action="ChangeTheme" method="post">
+        <fieldset class="field mb-5">
+            <legend class="label">Color scheme</legend>
+            <div class="columns is-variable is-3">
+                <div class="column is-4">
+                    <label class="box p-4 is-clickable" style="display: block;">
+                        <span class="is-flex is-align-items-center mb-2" style="gap: 0.5rem;">
+                            <input type="radio"
+                                   name="Mode"
+                                   value="@ThemeMode.System"
+                                   checked="@(Model.Mode == ThemeMode.System)" />
+                            <strong>System</strong>
+                        </span>
+                        <span class="is-size-7 has-text-grey is-block">
+                            Follows your device preference.
+                            <span id="system-scheme-hint" class="is-block mt-1 has-text-weight-semibold"></span>
+                        </span>
+                    </label>
+                </div>
+
+                <div class="column is-4">
+                    <label class="box p-4 is-clickable" style="display: block;">
+                        <span class="is-flex is-align-items-center mb-2" style="gap: 0.5rem;">
+                            <input type="radio"
+                                   name="Mode"
+                                   value="@ThemeMode.Light"
+                                   checked="@(Model.Mode == ThemeMode.Light)" />
+                            <strong>Light</strong>
+                        </span>
+                        <span class="is-size-7 has-text-grey is-block">Bright surfaces with crisp contrast.</span>
+                    </label>
+                </div>
+
+                <div class="column is-4">
+                    <label class="box p-4 is-clickable" style="display: block;">
+                        <span class="is-flex is-align-items-center mb-2" style="gap: 0.5rem;">
+                            <input type="radio"
+                                   name="Mode"
+                                   value="@ThemeMode.Dark"
+                                   checked="@(Model.Mode == ThemeMode.Dark)" />
+                            <strong>Dark</strong>
+                        </span>
+                        <span class="is-size-7 has-text-grey is-block">Low-glare dark surfaces for night viewing.</span>
+                    </label>
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset class="field mb-5">
+            <legend class="label">Accent color</legend>
+            <div class="is-colors-picker">
+                @foreach (var accent in accents)
+                {
+                    var isSelected = Model.Accent == accent.Value;
+                    <label class="color-swatch @(isSelected ? "is-selected" : "")"
+                           data-swatch="@accent.Slug"
+                           title="@accent.Label">
+                        <input type="radio"
+                               name="Accent"
+                               value="@accent.Value"
+                               checked="@isSelected"
+                               class="visually-hidden" />
+                        <span class="visually-hidden">@accent.Label accent color</span>
+                    </label>
+                }
+            </div>
+        </fieldset>
+
+        <div class="field">
+            <button type="submit" class="button is-primary">Save appearance</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script type="module" src="~/js/pages/manage-theme.js"></script>
 }
-<form asp-action="ChangeTheme" method="post">
-    <select asp-for="Mode" asp-items="Html.GetEnumSelectList<ThemeMode>()"></select>
-    <select asp-for="Accent" asp-items="Html.GetEnumSelectList<AccentColor>()"></select>
-    <button type="submit">Save</button>
-</form>

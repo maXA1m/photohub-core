@@ -1,13 +1,280 @@
 @model CreatePhotoViewModel
 @{
     ViewData["Title"] = "Upload Photo";
+    var filters = ViewData["Filters"] as IReadOnlyList<FilterDto> ?? Array.Empty<FilterDto>();
+    var createBoot = new
+    {
+        filters,
+        initial = new
+        {
+            filter = Model.Filter,
+            description = Model.Description,
+            tags = Model.Tags,
+            manufacturer = Model.Manufacturer,
+            model = Model.Model,
+            iso = Model.Iso,
+            exposure = Model.Exposure,
+            aperture = Model.Aperture,
+            focalLength = Model.FocalLength,
+        },
+    };
 }
-<h1>Upload Photo</h1>
-<form asp-action="Create" method="post" enctype="multipart/form-data">
-    <div asp-validation-summary="All"></div>
-    <input type="file" name="file" />
-    <input asp-for="Filter" />
-    <textarea asp-for="Description"></textarea>
-    <input asp-for="Tags" />
-    <button type="submit">Upload</button>
-</form>
+
+<section class="section">
+    <div class="container" style="max-width: 68rem;">
+        <div class="mb-5">
+            <h1 class="title is-3 mb-1">Upload a Photo</h1>
+            <p class="subtitle is-6 has-text-grey">Drop an image to preview filters and auto-fill camera EXIF metadata.</p>
+        </div>
+
+        <div id="photo-create-app" v-cloak>
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="notification is-danger is-light" role="alert">
+                    <div asp-validation-summary="All"></div>
+                </div>
+            }
+
+            <form asp-controller="Photos" asp-action="Create" method="post" enctype="multipart/form-data">
+                <div class="columns is-variable is-5">
+                    <div class="column is-7-desktop">
+                        <div class="box">
+                            <div class="upload-dropzone mb-4"
+                                 :class="{ 'is-dragover': isDragOver }"
+                                 role="button"
+                                 tabindex="0"
+                                 v-on:click="triggerFilePicker"
+                                 v-on:keydown.enter.prevent="triggerFilePicker"
+                                 v-on:keydown.space.prevent="triggerFilePicker"
+                                 v-on:dragover.prevent="isDragOver = true"
+                                 v-on:dragleave.prevent="isDragOver = false"
+                                 v-on:drop.prevent="onDrop">
+                                <input ref="fileInputRef"
+                                       id="photo-file-input"
+                                       name="file"
+                                       type="file"
+                                       accept="image/jpeg,image/png,image/webp,image/gif"
+                                       class="visually-hidden"
+                                       required
+                                       v-on:change="onFileInputChange" />
+
+                                <template v-if="!hasFile">
+                                    <span class="icon is-large has-text-primary" aria-hidden="true">
+                                        <i class="fa-solid fa-cloud-arrow-up fa-2x"></i>
+                                    </span>
+                                    <p class="has-text-weight-semibold">Drag &amp; drop your photo here, or click to browse</p>
+                                    <p class="is-size-7 has-text-grey">JPEG, PNG, WebP, or GIF &bull; up to 10 MB</p>
+                                </template>
+                                <template v-else>
+                                    <figure class="filter mb-2" :class="selectedFilter" style="width: 100%; border-radius: var(--bulma-radius);">
+                                        <img :src="previewUrl" alt="Selected photo preview" />
+                                    </figure>
+                                    <p class="is-size-7 has-text-grey">
+                                        <strong class="mr-2">{{ fileName }}</strong> Click or drop another file to replace
+                                    </p>
+                                </template>
+                            </div>
+
+                            <div class="field">
+                                <span class="label is-small">Filter Preset</span>
+                                <div ref="filterPickerRef" class="is-filters-picker" role="radiogroup" aria-label="Photo filter presets">
+                                    <label v-for="filter in filters"
+                                           :key="filter.id"
+                                           class="filter-thumb"
+                                           :class="{ 'is-selected': selectedFilter === filter.name }">
+                                        <input type="radio"
+                                               name="Filter"
+                                               :value="filter.name"
+                                               v-model="selectedFilter"
+                                               class="visually-hidden" />
+                                        <span class="filter" :class="filter.name">
+                                            <img :src="previewUrl" :alt="`${filter.name} filter preview`" />
+                                        </span>
+                                        <span class="filter-thumb-label">{{ filter.name }}</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="column is-5-desktop">
+                        <div class="box">
+                            <div class="field">
+                                <label class="label" asp-for="Description">Description</label>
+                                <div class="control">
+                                    <textarea asp-for="Description"
+                                              v-model="description"
+                                              class="textarea"
+                                              rows="4"
+                                              maxlength="1000"
+                                              placeholder="Tell the story behind this shot..."></textarea>
+                                </div>
+                                <span asp-validation-for="Description" class="help is-danger"></span>
+                            </div>
+
+                            <div class="field">
+                                <div class="is-flex is-align-items-center is-justify-content-space-between mb-2">
+                                    <span class="label mb-0">Tags ({{ selectedTags.length }}/{{ maxTags }})</span>
+                                    <button type="button" class="button is-small is-light" v-on:click="openTagsDialog">
+                                        <span class="icon is-small" aria-hidden="true"><i class="fa-solid fa-hashtag"></i></span>
+                                        <span>Pick tags</span>
+                                    </button>
+                                </div>
+                                <input type="hidden" name="Tags" :value="serializedTags" />
+                                <div v-if="selectedTags.length > 0" class="tags">
+                                    <span v-for="tag in selectedTags" :key="tag" class="tag is-primary is-light is-rounded">
+                                        #{{ tag }}
+                                        <button type="button" class="delete is-small" :aria-label="`Remove tag ${tag}`" v-on:click="removeTag(tag)"></button>
+                                    </span>
+                                </div>
+                                <p v-else class="is-size-7 has-text-grey">Optional. Add up to 6 tags to help people discover your photo.</p>
+                            </div>
+
+                            <div class="field">
+                                <div class="is-flex is-align-items-center is-justify-content-space-between mb-2">
+                                    <span class="label mb-0">Camera EXIF Metadata</span>
+                                    <button type="button" class="button is-small is-light" v-on:click="openMetadataDialog">
+                                        <span class="icon is-small" aria-hidden="true"><i class="fa-solid fa-camera"></i></span>
+                                        <span>{{ hasAnyCameraData ? 'Edit EXIF' : 'Add EXIF' }}</span>
+                                    </button>
+                                </div>
+                                <p v-if="exifStatus" class="help is-success mb-2">{{ exifStatus }}</p>
+                                <div v-if="hasAnyCameraData" class="tags are-small">
+                                    <span v-if="camera.manufacturer" class="tag is-light">{{ camera.manufacturer }}</span>
+                                    <span v-if="camera.model" class="tag is-light">{{ camera.model }}</span>
+                                    <span v-if="camera.iso" class="tag is-light">ISO {{ camera.iso }}</span>
+                                    <span v-if="camera.aperture" class="tag is-light">f/{{ camera.aperture }}</span>
+                                    <span v-if="camera.exposure" class="tag is-light">{{ camera.exposure }}s</span>
+                                    <span v-if="camera.focalLength" class="tag is-light">{{ camera.focalLength }} mm</span>
+                                </div>
+                                <p v-else class="is-size-7 has-text-grey">Automatically extracted when present in JPEG EXIF headers.</p>
+
+                                <input type="hidden" name="Manufacturer" :value="camera.manufacturer" />
+                                <input type="hidden" name="Model" :value="camera.model" />
+                                <input type="hidden" name="Iso" :value="camera.iso" />
+                                <input type="hidden" name="Exposure" :value="camera.exposure" />
+                                <input type="hidden" name="Aperture" :value="camera.aperture" />
+                                <input type="hidden" name="FocalLength" :value="camera.focalLength" />
+                            </div>
+
+                            <hr />
+
+                            <div class="buttons is-right">
+                                <a class="button is-light" asp-controller="Photos" asp-action="Index">Cancel</a>
+                                <button type="submit" class="button is-primary" :disabled="!hasFile">
+                                    <span class="icon is-small" aria-hidden="true"><i class="fa-solid fa-upload"></i></span>
+                                    <span>Publish photo</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <dialog ref="tagsDialogRef" class="app-dialog" closedby="any" aria-labelledby="create-tags-title">
+                <header class="app-dialog-header">
+                    <h2 id="create-tags-title" class="title is-5 mb-0">Select Tags ({{ selectedTags.length }}/{{ maxTags }})</h2>
+                    <button type="button" class="delete" aria-label="Close tag picker" v-on:click="closeTagsDialog"></button>
+                </header>
+                <div class="app-dialog-body">
+                    <div class="field has-addons mb-4">
+                        <div class="control is-expanded">
+                            <label for="create-custom-tag" class="visually-hidden">Add custom tag</label>
+                            <input id="create-custom-tag"
+                                   v-model="customTagInput"
+                                   type="text"
+                                   class="input is-small"
+                                   maxlength="32"
+                                   placeholder="Create a new tag (e.g. street)..."
+                                   v-on:keydown.enter.prevent="addCustomTag" />
+                        </div>
+                        <div class="control">
+                            <button type="button" class="button is-primary is-small" v-on:click="addCustomTag">Add</button>
+                        </div>
+                    </div>
+
+                    <div class="field mb-3">
+                        <label for="create-tag-search" class="visually-hidden">Filter existing tags</label>
+                        <input id="create-tag-search"
+                               v-model="tagSearch"
+                               type="search"
+                               class="input is-small"
+                               placeholder="Filter popular tags..." />
+                    </div>
+
+                    <div class="tags">
+                        <button v-for="tag in filteredAvailableTags"
+                                :key="tag.id"
+                                type="button"
+                                class="button is-small is-rounded"
+                                :class="isTagSelected(tag.name) ? 'is-primary' : 'is-light'"
+                                :aria-pressed="isTagSelected(tag.name) ? 'true' : 'false'"
+                                v-on:click="toggleTag(tag.name)">
+                            #{{ tag.name }}
+                        </button>
+                    </div>
+                </div>
+                <footer class="app-dialog-footer">
+                    <button type="button" class="button is-primary is-small" v-on:click="closeTagsDialog">Done</button>
+                </footer>
+            </dialog>
+
+            <dialog ref="metadataDialogRef" class="app-dialog" closedby="any" aria-labelledby="create-exif-title">
+                <header class="app-dialog-header">
+                    <h2 id="create-exif-title" class="title is-5 mb-0">Camera EXIF Metadata</h2>
+                    <button type="button" class="delete" aria-label="Close camera metadata editor" v-on:click="closeMetadataDialog"></button>
+                </header>
+                <div class="app-dialog-body">
+                    <div class="columns is-multiline">
+                        <div class="column is-6">
+                            <div class="field">
+                                <label class="label is-small" for="create-camera-make">Camera brand</label>
+                                <input id="create-camera-make" v-model="camera.manufacturer" type="text" maxlength="100" class="input is-small" placeholder="e.g. Fujifilm" />
+                            </div>
+                        </div>
+                        <div class="column is-6">
+                            <div class="field">
+                                <label class="label is-small" for="create-camera-model">Camera model</label>
+                                <input id="create-camera-model" v-model="camera.model" type="text" maxlength="100" class="input is-small" placeholder="e.g. X-T5" />
+                            </div>
+                        </div>
+                        <div class="column is-6">
+                            <div class="field">
+                                <label class="label is-small" for="create-camera-iso">ISO</label>
+                                <input id="create-camera-iso" v-model="camera.iso" type="number" min="1" max="1000000" step="1" class="input is-small" placeholder="e.g. 200" />
+                            </div>
+                        </div>
+                        <div class="column is-6">
+                            <div class="field">
+                                <label class="label is-small" for="create-camera-aperture">Aperture (f/)</label>
+                                <input id="create-camera-aperture" v-model="camera.aperture" type="number" min="0.1" max="128" step="0.1" class="input is-small" placeholder="e.g. 1.8" />
+                            </div>
+                        </div>
+                        <div class="column is-6">
+                            <div class="field">
+                                <label class="label is-small" for="create-camera-exposure">Exposure (s)</label>
+                                <input id="create-camera-exposure" v-model="camera.exposure" type="number" min="0.00001" max="3600" step="any" class="input is-small" placeholder="e.g. 0.002" />
+                            </div>
+                        </div>
+                        <div class="column is-6">
+                            <div class="field">
+                                <label class="label is-small" for="create-camera-focal">Focal length (mm)</label>
+                                <input id="create-camera-focal" v-model="camera.focalLength" type="number" min="0" max="10000" step="0.5" class="input is-small" placeholder="e.g. 35" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <footer class="app-dialog-footer">
+                    <button type="button" class="button is-light is-small mr-2" v-on:click="clearCameraMetadata">Clear</button>
+                    <button type="button" class="button is-primary is-small" v-on:click="closeMetadataDialog">Save details</button>
+                </footer>
+            </dialog>
+        </div>
+    </div>
+</section>
+
+<script type="application/json" id="photo-create-data">@Json.Serialize(createBoot)</script>
+
+@section Scripts {
+    <script type="module" src="~/js/pages/photos-create.js"></script>
+}

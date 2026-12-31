@@ -1,4 +1,181 @@
 @{
-    ViewData["Title"] = "Admin Reports";
+    Layout = "_Admin";
+    ViewData["Title"] = "Moderation Reports";
 }
-<h1>Moderation Reports</h1>
+
+<div id="admin-app" data-admin-view="reports" v-cloak>
+    <header class="admin-header">
+        <div>
+            <h1 class="title is-3 mb-1">Moderation Reports</h1>
+            <p class="subtitle is-6 has-text-grey">Review reported photos and user accounts.</p>
+        </div>
+
+        <div class="buttons has-addons mb-0">
+            <button type="button"
+                    class="button is-small"
+                    :class="openOnly ? 'is-primary is-selected' : 'is-light'"
+                    v-on:click="toggleOpenOnly(true)">
+                Open only
+            </button>
+            <button type="button"
+                    class="button is-small"
+                    :class="!openOnly ? 'is-primary is-selected' : 'is-light'"
+                    v-on:click="toggleOpenOnly(false)">
+                All reports
+            </button>
+        </div>
+    </header>
+
+    <div class="tabs is-boxed mb-0" role="tablist" aria-label="Report categories">
+        <ul>
+            <li :class="{ 'is-active': activeReportTab === 'photos' }" role="presentation">
+                <a role="tab"
+                   :aria-selected="activeReportTab === 'photos' ? 'true' : 'false'"
+                   href="#photo-reports"
+                   v-on:click.prevent="activeReportTab = 'photos'">
+                    <span>Photo Reports ({{ photoReports.length }})</span>
+                </a>
+            </li>
+            <li :class="{ 'is-active': activeReportTab === 'users' }" role="presentation">
+                <a role="tab"
+                   :aria-selected="activeReportTab === 'users' ? 'true' : 'false'"
+                   href="#user-reports"
+                   v-on:click.prevent="activeReportTab = 'users'">
+                    <span>User Reports ({{ userReports.length }})</span>
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <div v-show="activeReportTab === 'photos'" id="photo-reports" class="admin-panel" role="tabpanel">
+        <div class="admin-table-wrap">
+            <table class="table is-fullwidth is-hoverable is-vcentered">
+                <thead>
+                    <tr>
+                        <th>Photo</th>
+                        <th>Reporter</th>
+                        <th>Reason</th>
+                        <th>Submitted</th>
+                        <th>Status</th>
+                        <th class="has-text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="report in photoReports" :key="report.id">
+                        <td>
+                            <a :href="`/photos/${report.photoId}`" class="is-flex is-align-items-center" style="gap: 0.65rem;">
+                                <img :src="report.photoImageUrl"
+                                     :alt="`Reported photo #${report.photoId}`"
+                                     style="width: 48px; height: 48px; object-fit: cover; border-radius: 6px;"
+                                     loading="lazy"
+                                     decoding="async" />
+                                <div>
+                                    <p class="has-text-weight-semibold">Photo #{{ report.photoId }}</p>
+                                    <p class="is-size-7 has-text-grey">&#64;{{ report.photoOwnerUserName }}</p>
+                                </div>
+                            </a>
+                        </td>
+                        <td>
+                            <a :href="`/users/${encodeURIComponent(report.reporterUserName)}`">&#64;{{ report.reporterUserName }}</a>
+                        </td>
+                        <td style="max-width: 20rem; word-break: break-word;">{{ report.reason }}</td>
+                        <td class="is-size-7">{{ formatDateTime(report.createdAtUtc) }}</td>
+                        <td>
+                            <span class="tag is-rounded" :class="reportStatusClass(report.status)">
+                                {{ report.status }}
+                            </span>
+                            <p v-if="report.resolvedByAdminUserName" class="is-size-7 has-text-grey mt-1">
+                                by &#64;{{ report.resolvedByAdminUserName }}
+                            </p>
+                        </td>
+                        <td class="has-text-right">
+                            <div v-if="String(report.status).toLowerCase() === 'open'" class="buttons is-right are-small mb-0">
+                                <button type="button"
+                                        class="button is-success"
+                                        :class="{ 'is-loading': reportBusy[`photo-${report.id}`] }"
+                                        :disabled="reportBusy[`photo-${report.id}`]"
+                                        v-on:click="handlePhotoReport(report.id, 'resolve')">
+                                    Resolve
+                                </button>
+                                <button type="button"
+                                        class="button is-light"
+                                        :disabled="reportBusy[`photo-${report.id}`]"
+                                        v-on:click="handlePhotoReport(report.id, 'dismiss')">
+                                    Dismiss
+                                </button>
+                            </div>
+                            <span v-else class="is-size-7 has-text-grey">Closed</span>
+                        </td>
+                    </tr>
+                    <tr v-if="!isLoadingReports && photoReports.length === 0">
+                        <td colspan="6" class="has-text-centered has-text-grey py-5">No photo reports to review.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div v-show="activeReportTab === 'users'" id="user-reports" class="admin-panel" role="tabpanel">
+        <div class="admin-table-wrap">
+            <table class="table is-fullwidth is-hoverable is-vcentered">
+                <thead>
+                    <tr>
+                        <th>Reported User</th>
+                        <th>Reporter</th>
+                        <th>Reason</th>
+                        <th>Submitted</th>
+                        <th>Status</th>
+                        <th class="has-text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="report in userReports" :key="report.id">
+                        <td>
+                            <a :href="`/users/${encodeURIComponent(report.reportedUserName)}`" class="has-text-weight-semibold">
+                                &#64;{{ report.reportedUserName }}
+                            </a>
+                        </td>
+                        <td>
+                            <a :href="`/users/${encodeURIComponent(report.reporterUserName)}`">&#64;{{ report.reporterUserName }}</a>
+                        </td>
+                        <td style="max-width: 20rem; word-break: break-word;">{{ report.reason }}</td>
+                        <td class="is-size-7">{{ formatDateTime(report.createdAtUtc) }}</td>
+                        <td>
+                            <span class="tag is-rounded" :class="reportStatusClass(report.status)">
+                                {{ report.status }}
+                            </span>
+                            <p v-if="report.resolvedByAdminUserName" class="is-size-7 has-text-grey mt-1">
+                                by &#64;{{ report.resolvedByAdminUserName }}
+                            </p>
+                        </td>
+                        <td class="has-text-right">
+                            <div v-if="String(report.status).toLowerCase() === 'open'" class="buttons is-right are-small mb-0">
+                                <button type="button"
+                                        class="button is-success"
+                                        :class="{ 'is-loading': reportBusy[`user-${report.id}`] }"
+                                        :disabled="reportBusy[`user-${report.id}`]"
+                                        v-on:click="handleUserReport(report.id, 'resolve')">
+                                    Resolve
+                                </button>
+                                <button type="button"
+                                        class="button is-light"
+                                        :disabled="reportBusy[`user-${report.id}`]"
+                                        v-on:click="handleUserReport(report.id, 'dismiss')">
+                                    Dismiss
+                                </button>
+                            </div>
+                            <span v-else class="is-size-7 has-text-grey">Closed</span>
+                        </td>
+                    </tr>
+                    <tr v-if="!isLoadingReports && userReports.length === 0">
+                        <td colspan="6" class="has-text-centered has-text-grey py-5">No user reports to review.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script type="module" src="~/js/pages/admin.js"></script>
+}

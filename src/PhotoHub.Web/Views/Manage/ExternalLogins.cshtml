@@ -1,23 +1,52 @@
 @model ExternalLoginsViewModel
+@using PhotoHub.Web.Views.Manage
 @{
     ViewData["Title"] = "External logins";
+    ViewData[ManageNavPages.ActivePageKey] = ManageNavPages.ExternalLogins;
 }
-<h1>External logins</h1>
-@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
-{
-    <p role="status">@Model.StatusMessage</p>
-}
-@foreach (var login in Model.CurrentLogins)
-{
-    <div>
-        <span>@login.LoginProvider</span>
-        @if (Model.ShowRemoveButton)
-        {
-            <form asp-action="RemoveLogin" method="post">
-                <input name="LoginProvider" value="@login.LoginProvider" type="hidden" />
-                <input name="ProviderKey" value="@login.ProviderKey" type="hidden" />
-                <button type="submit">Remove</button>
-            </form>
-        }
-    </div>
-}
+
+<partial name="_StatusMessage" model="Model.StatusMessage" />
+
+<div class="box">
+    <h2 class="title is-5 mb-4">Connected External Logins</h2>
+
+    @if (Model.CurrentLogins.Count > 0)
+    {
+        <div class="table-container">
+            <table class="table is-fullwidth is-vcentered">
+                <thead>
+                    <tr>
+                        <th>Provider</th>
+                        <th class="has-text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var login in Model.CurrentLogins)
+                    {
+                        <tr>
+                            <td class="has-text-weight-semibold">@(login.ProviderDisplayName ?? login.LoginProvider)</td>
+                            <td class="has-text-right">
+                                @if (Model.ShowRemoveButton)
+                                {
+                                    <form asp-controller="Manage" asp-action="RemoveLogin" method="post" style="display: inline;">
+                                        <input type="hidden" name="LoginProvider" value="@login.LoginProvider" />
+                                        <input type="hidden" name="ProviderKey" value="@login.ProviderKey" />
+                                        <button type="submit" class="button is-danger is-outlined is-small">Remove</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="is-size-7 has-text-grey">Set a password before removing</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <p class="has-text-grey">No external login providers are linked to your account.</p>
+    }
+</div>

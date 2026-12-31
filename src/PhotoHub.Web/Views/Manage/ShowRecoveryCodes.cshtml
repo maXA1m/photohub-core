@@ -1,11 +1,27 @@
 @model ShowRecoveryCodesViewModel
+@using PhotoHub.Web.Views.Manage
 @{
     ViewData["Title"] = "Recovery codes";
+    ViewData[ManageNavPages.ActivePageKey] = ManageNavPages.TwoFactorAuthentication;
 }
-<h1>Recovery codes</h1>
-<ul>
-    @foreach (var code in Model.RecoveryCodes)
-    {
-        <li><code>@code</code></li>
-    }
-</ul>
+
+<div class="box">
+    <h2 class="title is-5 mb-3">Your Recovery Codes</h2>
+
+    <div class="notification is-warning is-light">
+        <p><strong>Save these recovery codes now.</strong> Each code can be used once if you lose access to your authenticator app.</p>
+    </div>
+
+    <div class="columns is-multiline mb-4">
+        @foreach (var code in Model.RecoveryCodes)
+        {
+            <div class="column is-6">
+                <div class="exif-item has-text-centered">
+                    <code class="is-size-5">@code</code>
+                </div>
+            </div>
+        }
+    </div>
+
+    <a class="button is-primary" asp-controller="Manage" asp-action="TwoFactorAuthentication">Done</a>
+</div>

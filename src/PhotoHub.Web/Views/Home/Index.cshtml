@@ -1,4 +1,37 @@
 @{
-    ViewData["Title"] = "Home";
+    ViewData["Title"] = "Following Feed";
 }
-<h1>PhotoHub Feed</h1>
+
+<section class="section">
+    <div class="container">
+        <div class="level mb-5">
+            <div class="level-left">
+                <div>
+                    <h1 class="title is-3 mb-1">Your Feed</h1>
+                    <p class="subtitle is-6 has-text-grey">Latest photographs from people you follow.</p>
+                </div>
+            </div>
+            <div class="level-right">
+                <div class="buttons">
+                    <a class="button is-light" asp-controller="Photos" asp-action="Index">
+                        <span class="icon is-small" aria-hidden="true"><i class="fa-regular fa-compass"></i></span>
+                        <span>Explore</span>
+                    </a>
+                    <a class="button is-primary" asp-controller="Photos" asp-action="Create">
+                        <span class="icon is-small" aria-hidden="true"><i class="fa-solid fa-upload"></i></span>
+                        <span>Upload photo</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div id="photo-feed-app" v-cloak>
+            <partial name="_PhotoCardList" />
+            <partial name="_PhotoModals" />
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script type="module" src="~/js/pages/home-index.js"></script>
+}

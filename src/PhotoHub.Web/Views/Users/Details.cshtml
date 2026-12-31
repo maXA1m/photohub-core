@@ -1,13 +1,226 @@
 @model UserProfileDto
 @{
-    ViewData["Title"] = Model.UserName;
+    ViewData["Title"] = $"@{Model.UserName}";
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var isAdmin = isAuthenticated && User.IsInRole(IdentityRoles.Admin);
+    var currentUserDto = ViewData["CurrentUser"] as UserSummaryDto;
+
+    var profileBoot = new
+    {
+        userName = Model.UserName,
+        initialProfile = Model,
+        currentUser = isAuthenticated
+            ? new
+            {
+                id = currentUserDto?.Id ?? 0,
+                userName = currentUserDto?.UserName ?? User.Identity?.Name ?? string.Empty,
+                realName = currentUserDto?.RealName,
+                avatarUrl = currentUserDto?.AvatarUrl ?? "/images/defaults/def-male-logo.png",
+                isVerified = currentUserDto?.IsVerified ?? false,
+                isAdmin,
+            }
+            : null,
+    };
 }
-<h1>@Model.UserName</h1>
-@if (!string.IsNullOrWhiteSpace(Model.RealName))
-{
-    <p>@Model.RealName</p>
-}
-@if (!string.IsNullOrWhiteSpace(Model.About))
-{
-    <p>@Model.About</p>
+
+<section class="section">
+    <div class="container">
+        <div id="user-profile-app" v-cloak>
+            <div v-if="profile" class="box mb-6">
+                <div class="columns is-vcentered">
+                    <div class="column is-narrow has-text-centered">
+                        <img :src="profile.avatarUrl"
+                             :alt="`${profile.userName} avatar`"
+                             class="avatar-lg"
+                             width="172"
+                             height="172"
+                             fetchpriority="high" />
+                    </div>
+
+                    <div class="column">
+                        <div class="is-flex is-flex-wrap-wrap is-align-items-center is-justify-content-space-between mb-3" style="gap: 0.75rem;">
+                            <div>
+                                <h1 class="title is-3 mb-1 is-flex is-align-items-center" style="gap: 0.4rem;">
+                                    <span>&#64;{{ profile.userName }}</span>
+                                    <span v-if="profile.isVerified" class="icon is-small has-text-info" title="Verified photographer" aria-label="Verified photographer">
+                                        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                                    </span>
+                                    <span v-if="profile.isPrivate" class="tag is-rounded is-light is-small">
+                                        <span class="icon is-small mr-1" aria-hidden="true"><i class="fa-solid fa-lock"></i></span>
+                                        Private
+                                    </span>
+                                </h1>
+                                <p v-if="profile.realName" class="subtitle is-5 mb-0">{{ profile.realName }}</p>
+                            </div>
+
+                            <div class="buttons mb-0">
+                                <template v-if="isSelf">
+                                    <a class="button is-primary is-small" asp-controller="Photos" asp-action="Create">
+                                        <span class="icon is-small" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
+                                        <span>Upload</span>
+                                    </a>
+                                    <a class="button is-light is-small" asp-controller="Manage" asp-action="Index">
+                                        <span class="icon is-small" aria-hidden="true"><i class="fa-solid fa-pen"></i></span>
+                                        <span>Edit profile</span>
+                                    </a>
+                                </template>
+                                <template v-else-if="isAuthenticated">
+                                    <button v-if="!profile.isBlocked && !profile.isBlockedBy"
+                                            type="button"
+                                            class="button is-small"
+                                            :class="profile.isFollowed ? 'is-light' : 'is-primary'"
+                                            :disabled="isActionBusy"
+                                            v-on:click="toggleFollowProfile">
+                                        {{ profile.isFollowed ? 'Following' : 'Follow' }}
+                                    </button>
+                                    <button type="button"
+                                            class="button is-small is-light"
+                                            :class="{ 'is-danger is-outlined': !profile.isBlocked }"
+                                            :disabled="isActionBusy"
+                                            v-on:click="toggleBlockProfile">
+                                        {{ profile.isBlocked ? 'Unblock' : 'Block' }}
+                                    </button>
+                                    <button type="button"
+                                            class="button is-surface is-small"
+                                            aria-label="Report user"
+                                            title="Report user"
+                                            v-on:click="openUserReportModal">
+                                        <span class="icon is-small" aria-hidden="true"><i class="fa-regular fa-flag"></i></span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+
+                        <p v-if="profile.about" class="mb-3">{{ profile.about }}</p>
+
+                        <p v-if="profile.website" class="mb-3 is-size-6">
+                            <span class="icon is-small mr-1" aria-hidden="true"><i class="fa-solid fa-globe"></i></span>
+                            <a :href="profile.website" target="_blank" rel="noopener noreferrer">{{ profile.website }}</a>
+                        </p>
+
+                        <div class="buttons are-small mb-0">
+                            <button type="button" class="button is-surface" v-on:click="openRelationsModal('followers')">
+                                <strong class="mr-1">{{ (profile.followers || []).length }}</strong> Followers
+                            </button>
+                            <button type="button" class="button is-surface" v-on:click="openRelationsModal('followings')">
+                                <strong class="mr-1">{{ (profile.followings || []).length }}</strong> Following
+                            </button>
+                            <button v-if="isAuthenticated && !isSelf" type="button" class="button is-surface" v-on:click="openRelationsModal('mutuals')">
+                                <strong class="mr-1">{{ (profile.mutuals || []).length }}</strong> Mutuals
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div v-if="profile && (profile.isBlocked || profile.isBlockedBy)" class="empty-state">
+                <p class="is-size-5 has-text-weight-semibold mb-2">
+                    {{ profile.isBlocked ? 'You have blocked this account' : 'This profile is unavailable' }}
+                </p>
+                <p class="is-size-6">
+                    {{ profile.isBlocked ? 'Unblock this user to view their photos again.' : 'You cannot view photos from this account.' }}
+                </p>
+            </div>
+            <template v-else>
+                <partial name="_PhotoCardList" />
+            </template>
+
+            <partial name="_PhotoModals" />
+
+            <dialog ref="relationsDialogRef" class="app-dialog" closedby="any" aria-labelledby="relations-dialog-title">
+                <header class="app-dialog-header">
+                    <h2 id="relations-dialog-title" class="title is-5 mb-0">{{ relationDialogTitle }}</h2>
+                    <button type="button" class="delete" aria-label="Close connections dialog" v-on:click="closeRelationsModal"></button>
+                </header>
+                <div class="app-dialog-body">
+                    <div class="field mb-4">
+                        <label for="relation-search-input" class="visually-hidden">Filter people</label>
+                        <div class="control has-icons-left">
+                            <input id="relation-search-input"
+                                   v-model="relationSearch"
+                                   type="search"
+                                   class="input is-small"
+                                   placeholder="Filter by username or name..." />
+                            <span class="icon is-small is-left" aria-hidden="true">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                            </span>
+                        </div>
+                    </div>
+
+                    <ul v-if="filteredRelations.length > 0" class="is-flex is-flex-direction-column" style="gap: 0.75rem;">
+                        <li v-for="person in filteredRelations" :key="person.id" class="is-flex is-align-items-center is-justify-content-space-between" style="gap: 0.75rem;">
+                            <a :href="`/users/${encodeURIComponent(person.userName)}`" class="is-flex is-align-items-center" style="gap: 0.65rem;">
+                                <img :src="person.avatarUrl"
+                                     :alt="`${person.userName} avatar`"
+                                     class="avatar-sm"
+                                     width="32"
+                                     height="32"
+                                     loading="lazy"
+                                     decoding="async" />
+                                <div>
+                                    <p class="has-text-weight-semibold">
+                                        {{ person.userName }}
+                                        <span v-if="person.isVerified" class="icon is-small has-text-info" aria-label="Verified">
+                                            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                                        </span>
+                                    </p>
+                                    <p v-if="person.realName" class="is-size-7 has-text-grey">{{ person.realName }}</p>
+                                </div>
+                            </a>
+                            <button v-if="isAuthenticated && currentUser && person.userName !== currentUser.userName"
+                                    type="button"
+                                    class="button is-small"
+                                    :class="person.isFollowed ? 'is-light' : 'is-primary'"
+                                    :disabled="relationBusy[person.userName]"
+                                    v-on:click="toggleFollowRelation(person)">
+                                {{ person.isFollowed ? 'Following' : 'Follow' }}
+                            </button>
+                        </li>
+                    </ul>
+                    <p v-else class="has-text-grey">No matching users.</p>
+                </div>
+                <footer class="app-dialog-footer">
+                    <button type="button" class="button is-small" v-on:click="closeRelationsModal">Close</button>
+                </footer>
+            </dialog>
+
+            <dialog ref="userReportDialogRef" class="app-dialog" closedby="any" aria-labelledby="user-report-dialog-title">
+                <form v-on:submit.prevent="submitUserReport">
+                    <header class="app-dialog-header">
+                        <h2 id="user-report-dialog-title" class="title is-5 mb-0">Report User</h2>
+                        <button type="button" class="delete" aria-label="Close user report dialog" v-on:click="closeUserReportModal"></button>
+                    </header>
+                    <div class="app-dialog-body">
+                        <div class="field">
+                            <label class="label" for="user-report-reason">Reason for reporting</label>
+                            <div class="control">
+                                <textarea id="user-report-reason"
+                                          v-model="userReportReason"
+                                          class="textarea"
+                                          rows="3"
+                                          maxlength="500"
+                                          required
+                                          placeholder="Describe why you are reporting this account..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <footer class="app-dialog-footer">
+                        <button type="button" class="button is-small mr-2" v-on:click="closeUserReportModal">Cancel</button>
+                        <button type="submit"
+                                class="button is-danger is-small"
+                                :class="{ 'is-loading': isSubmittingUserReport }"
+                                :disabled="!userReportReason.trim() || isSubmittingUserReport">
+                            Submit report
+                        </button>
+                    </footer>
+                </form>
+            </dialog>
+        </div>
+    </div>
+</section>
+
+<script type="application/json" id="user-profile-data">@Json.Serialize(profileBoot)</script>
+
+@section Scripts {
+    <script type="module" src="~/js/pages/users-details.js"></script>
 }

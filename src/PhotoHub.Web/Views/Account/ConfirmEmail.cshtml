@@ -1,5 +1,16 @@
 @{
-    ViewData["Title"] = "Confirm email";
+    ViewData["Title"] = "Email confirmed";
 }
-<h1>Email confirmed</h1>
-<p>Thank you for confirming your email address.</p>
+
+<section class="section">
+    <div class="container" style="max-width: 30rem;">
+        <div class="box has-text-centered p-6">
+            <span class="icon is-large has-text-success mb-3" aria-hidden="true">
+                <i class="fa-solid fa-circle-check fa-2x"></i>
+            </span>
+            <h1 class="title is-3 mb-2">Email confirmed</h1>
+            <p class="mb-5">Thank you for confirming your email address.</p>
+            <a class="button is-primary" asp-controller="Home" asp-action="Index">Go to PhotoHub</a>
+        </div>
+    </div>
+</section>

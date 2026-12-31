@@ -1,0 +1,111 @@
+@* Shared native <dialog class="app-dialog" closedby="any"> modals for photo likes, EXIF metadata, and reports. *@
+
+<dialog ref="likesDialogRef" class="app-dialog" closedby="any" aria-labelledby="likes-dialog-title">
+    <header class="app-dialog-header">
+        <h2 id="likes-dialog-title" class="title is-5 mb-0">Likes</h2>
+        <button type="button" class="delete" aria-label="Close likes dialog" v-on:click="closeLikesModal"></button>
+    </header>
+    <div class="app-dialog-body">
+        <template v-if="activeLikesPhoto && activeLikesPhoto.likes && activeLikesPhoto.likes.length > 0">
+            <ul class="is-flex is-flex-direction-column" style="gap: 0.75rem;">
+                <li v-for="like in activeLikesPhoto.likes" :key="like.id" class="is-flex is-align-items-center is-justify-content-space-between">
+                    <a :href="`/users/${encodeURIComponent(like.owner.userName)}`" class="is-flex is-align-items-center" style="gap: 0.65rem;">
+                        <img :src="like.owner.avatarUrl"
+                             :alt="`${like.owner.userName} avatar`"
+                             class="avatar-sm"
+                             width="32"
+                             height="32"
+                             loading="lazy"
+                             decoding="async" />
+                        <div>
+                            <p class="has-text-weight-semibold">
+                                {{ like.owner.userName }}
+                                <span v-if="like.owner.isVerified" class="icon is-small has-text-info" aria-label="Verified">
+                                    <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                                </span>
+                            </p>
+                            <p v-if="like.owner.realName" class="is-size-7 has-text-grey">{{ like.owner.realName }}</p>
+                        </div>
+                    </a>
+                </li>
+            </ul>
+        </template>
+        <p v-else class="has-text-grey">No likes yet.</p>
+    </div>
+    <footer class="app-dialog-footer">
+        <button type="button" class="button is-small" v-on:click="closeLikesModal">Close</button>
+    </footer>
+</dialog>
+
+<dialog ref="metadataDialogRef" class="app-dialog" closedby="any" aria-labelledby="metadata-dialog-title">
+    <header class="app-dialog-header">
+        <h2 id="metadata-dialog-title" class="title is-5 mb-0">Camera &amp; EXIF Metadata</h2>
+        <button type="button" class="delete" aria-label="Close camera metadata dialog" v-on:click="closeMetadataModal"></button>
+    </header>
+    <div class="app-dialog-body">
+        <template v-if="activeMetadataPhoto && hasCameraMetadata(activeMetadataPhoto.camera)">
+            <div class="exif-grid">
+                <div v-if="activeMetadataPhoto.camera.manufacturer" class="exif-item">
+                    <span class="exif-label">Manufacturer</span>
+                    <span class="exif-value">{{ activeMetadataPhoto.camera.manufacturer }}</span>
+                </div>
+                <div v-if="activeMetadataPhoto.camera.model" class="exif-item">
+                    <span class="exif-label">Camera Model</span>
+                    <span class="exif-value">{{ activeMetadataPhoto.camera.model }}</span>
+                </div>
+                <div v-if="activeMetadataPhoto.camera.iso" class="exif-item">
+                    <span class="exif-label">ISO</span>
+                    <span class="exif-value">{{ formatIso(activeMetadataPhoto.camera.iso) }}</span>
+                </div>
+                <div v-if="activeMetadataPhoto.camera.exposure" class="exif-item">
+                    <span class="exif-label">Exposure</span>
+                    <span class="exif-value">{{ formatExposure(activeMetadataPhoto.camera.exposure) }}</span>
+                </div>
+                <div v-if="activeMetadataPhoto.camera.aperture" class="exif-item">
+                    <span class="exif-label">Aperture</span>
+                    <span class="exif-value">{{ formatAperture(activeMetadataPhoto.camera.aperture) }}</span>
+                </div>
+                <div v-if="activeMetadataPhoto.camera.focalLength" class="exif-item">
+                    <span class="exif-label">Focal Length</span>
+                    <span class="exif-value">{{ formatFocalLength(activeMetadataPhoto.camera.focalLength) }}</span>
+                </div>
+            </div>
+        </template>
+        <p v-else class="has-text-grey">No camera metadata attached to this photo.</p>
+    </div>
+    <footer class="app-dialog-footer">
+        <button type="button" class="button is-small" v-on:click="closeMetadataModal">Close</button>
+    </footer>
+</dialog>
+
+<dialog ref="reportDialogRef" class="app-dialog" closedby="any" aria-labelledby="report-dialog-title">
+    <form v-on:submit.prevent="submitReport">
+        <header class="app-dialog-header">
+            <h2 id="report-dialog-title" class="title is-5 mb-0">Report Photo</h2>
+            <button type="button" class="delete" aria-label="Close report dialog" v-on:click="closeReportModal"></button>
+        </header>
+        <div class="app-dialog-body">
+            <div class="field">
+                <label class="label" for="photo-report-reason">Reason for reporting</label>
+                <div class="control">
+                    <textarea id="photo-report-reason"
+                              v-model="reportReason"
+                              class="textarea"
+                              rows="3"
+                              maxlength="500"
+                              required
+                              placeholder="Describe why this photo violates community guidelines..."></textarea>
+                </div>
+            </div>
+        </div>
+        <footer class="app-dialog-footer">
+            <button type="button" class="button is-small mr-2" v-on:click="closeReportModal">Cancel</button>
+            <button type="submit"
+                    class="button is-danger is-small"
+                    :class="{ 'is-loading': isSubmittingReport }"
+                    :disabled="!reportReason.trim() || isSubmittingReport">
+                Submit report
+            </button>
+        </footer>
+    </form>
+</dialog>

@@ -1,22 +1,147 @@
 @model IndexViewModel
+@using PhotoHub.Web.Views.Manage
 @{
     ViewData["Title"] = "Profile";
+    ViewData[ManageNavPages.ActivePageKey] = ManageNavPages.Index;
 }
-<h1>Profile</h1>
-@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
-{
-    <p role="status">@Model.StatusMessage</p>
+
+<partial name="_StatusMessage" model="Model.StatusMessage" />
+
+<div class="box mb-5">
+    <h2 class="title is-5 mb-4">Profile Photo</h2>
+    <div class="is-flex is-flex-wrap-wrap is-align-items-center" style="gap: 1.25rem;">
+        <img id="avatar-preview"
+             src="@(Model.AvatarUrl ?? "/images/defaults/def-male-logo.png")"
+             alt="Current profile avatar"
+             class="avatar-md"
+             width="64"
+             height="64" />
+
+        <form asp-controller="Manage" asp-action="ChangeAvatar" method="post" enctype="multipart/form-data" class="is-flex is-flex-wrap-wrap is-align-items-center" style="gap: 0.75rem;">
+            <div class="file is-small has-name">
+                <label class="file-label">
+                    <input id="avatar-file-input"
+                           class="file-input"
+                           type="file"
+                           name="avatar"
+                           accept="image/jpeg,image/png,image/webp,image/gif" />
+                    <span class="file-cta">
+                        <span class="file-icon" aria-hidden="true"><i class="fa-solid fa-upload"></i></span>
+                        <span class="file-label">Choose image</span>
+                    </span>
+                    <span id="avatar-file-name" class="file-name">No file selected</span>
+                </label>
+            </div>
+            <button id="avatar-submit-btn" type="submit" class="button is-primary is-small" disabled>Upload avatar</button>
+        </form>
+    </div>
+    <p class="help mt-2">JPEG, PNG, WebP, or GIF &bull; maximum 2 MB.</p>
+</div>
+
+<div class="box">
+    <h2 class="title is-5 mb-4">Profile Details</h2>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="notification is-danger is-light" role="alert">
+            <div asp-validation-summary="ModelOnly"></div>
+        </div>
+    }
+
+    <form asp-controller="Manage" asp-action="Index" method="post">
+        <div class="columns is-multiline">
+            <div class="column is-6">
+                <div class="field">
+                    <label class="label" asp-for="Username">Username</label>
+                    <div class="control">
+                        <input asp-for="Username" class="input" disabled />
+                    </div>
+                </div>
+            </div>
+
+            <div class="column is-6">
+                <div class="field">
+                    <label class="label" asp-for="Email">Email</label>
+                    <div class="control">
+                        <input asp-for="Email" class="input" disabled />
+                    </div>
+                    @if (Model.IsEmailConfirmed)
+                    {
+                        <p class="help is-success">Email verified</p>
+                    }
+                    else
+                    {
+                        <p class="help is-warning">Email not yet verified</p>
+                    }
+                </div>
+            </div>
+
+            <div class="column is-6">
+                <div class="field">
+                    <label class="label" asp-for="RealName">Display name</label>
+                    <div class="control">
+                        <input asp-for="RealName" class="input" autocomplete="name" maxlength="100" />
+                    </div>
+                    <span asp-validation-for="RealName" class="help is-danger"></span>
+                </div>
+            </div>
+
+            <div class="column is-6">
+                <div class="field">
+                    <label class="label" asp-for="Gender">Gender</label>
+                    <div class="control">
+                        <div class="select is-fullwidth">
+                            <select asp-for="Gender" asp-items="Html.GetEnumSelectList<Gender>()"></select>
+                        </div>
+                    </div>
+                    <span asp-validation-for="Gender" class="help is-danger"></span>
+                </div>
+            </div>
+
+            <div class="column is-12">
+                <div class="field">
+                    <label class="label" asp-for="Website">Website</label>
+                    <div class="control">
+                        <input asp-for="Website" type="url" class="input" autocomplete="url" placeholder="https://example.com" />
+                    </div>
+                    <span asp-validation-for="Website" class="help is-danger"></span>
+                </div>
+            </div>
+
+            <div class="column is-12">
+                <div class="field">
+                    <label class="label" asp-for="About">Bio</label>
+                    <div class="control">
+                        <textarea asp-for="About" class="textarea" rows="3" maxlength="500" placeholder="Share a bit about your photography..."></textarea>
+                    </div>
+                    <span asp-validation-for="About" class="help is-danger"></span>
+                </div>
+            </div>
+
+            <div class="column is-12">
+                <div class="field">
+                    <label class="checkbox">
+                        <input asp-for="IsPrivate" type="checkbox" />
+                        <span>Private account (only approved followers can browse your photos)</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="field mt-4">
+            <button type="submit" class="button is-primary">Save profile</button>
+        </div>
+    </form>
+
+    @if (!Model.IsEmailConfirmed)
+    {
+        <hr />
+        <form asp-controller="Manage" asp-action="SendVerificationEmail" method="post">
+            <button type="submit" class="button is-light is-small">Send verification email</button>
+        </form>
+    }
+</div>
+
+@section Scripts {
+    <script type="module" src="~/js/pages/manage-avatar.js"></script>
 }
-<form asp-action="Index" method="post">
-    <div asp-validation-summary="All"></div>
-    <input asp-for="RealName" />
-    <textarea asp-for="About"></textarea>
-    <input asp-for="Website" />
-    <select asp-for="Gender" asp-items="Html.GetEnumSelectList<Gender>()"></select>
-    <input asp-for="IsPrivate" />
-    <button type="submit">Save</button>
-</form>
-<form asp-action="ChangeAvatar" method="post" enctype="multipart/form-data">
-    <input type="file" name="avatar" />
-    <button type="submit">Update avatar</button>
-</form>

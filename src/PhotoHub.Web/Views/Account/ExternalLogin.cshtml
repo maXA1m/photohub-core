@@ -1,11 +1,57 @@
 @model ExternalLoginViewModel
 @{
-    ViewData["Title"] = "External login";
+    ViewData["Title"] = "Complete sign up";
+    var provider = ViewData["LoginProvider"] as string ?? "external provider";
+    var returnUrl = ViewData["ReturnUrl"] as string;
 }
-<h1>Associate your @ViewData["LoginProvider"] account</h1>
-<form asp-action="ExternalLoginConfirmation" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
-    <div asp-validation-summary="All"></div>
-    <input asp-for="UserName" />
-    <input asp-for="Email" />
-    <button type="submit">Register</button>
-</form>
+
+<section class="section">
+    <div class="container" style="max-width: 28rem;">
+        <div class="box p-5">
+            <h1 class="title is-3 mb-2">Associate your @provider account</h1>
+            <p class="subtitle is-6 has-text-grey mb-5">
+                You successfully authenticated with <strong>@provider</strong>. Choose a username and confirm your email to finish creating your PhotoHub account.
+            </p>
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="notification is-danger is-light" role="alert">
+                    <div asp-validation-summary="ModelOnly"></div>
+                </div>
+            }
+
+            <form asp-controller="Account" asp-action="ExternalLoginConfirmation" asp-route-returnurl="@returnUrl" method="post">
+                <div class="field">
+                    <label class="label" asp-for="UserName">Username</label>
+                    <div class="control">
+                        <input asp-for="UserName"
+                               class="input"
+                               autocomplete="username"
+                               spellcheck="false"
+                               autocapitalize="none"
+                               autocorrect="off"
+                               required />
+                    </div>
+                    <span asp-validation-for="UserName" class="help is-danger"></span>
+                </div>
+
+                <div class="field">
+                    <label class="label" asp-for="Email">Email</label>
+                    <div class="control">
+                        <input asp-for="Email"
+                               type="email"
+                               class="input"
+                               autocomplete="email"
+                               spellcheck="false"
+                               required />
+                    </div>
+                    <span asp-validation-for="Email" class="help is-danger"></span>
+                </div>
+
+                <div class="field mt-5">
+                    <button type="submit" class="button is-primary is-fullwidth">Finish registration</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>

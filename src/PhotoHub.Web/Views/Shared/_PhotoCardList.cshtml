@@ -1,0 +1,186 @@
+@* Shared Vue 3 photo grid + cards partial. Expects parent scope from usePhotoFeed(). *@
+
+<div v-if="posts.length > 0" class="photo-grid">
+    <article v-for="post in posts" :key="post.id" class="photo-card">
+        <header class="photo-card-header">
+            <a :href="`/users/${encodeURIComponent(post.owner.userName)}`" class="is-flex is-align-items-center" style="gap: 0.65rem; min-width: 0;">
+                <img :src="post.owner.avatarUrl"
+                     :alt="`${post.owner.userName} avatar`"
+                     class="avatar-sm"
+                     width="32"
+                     height="32"
+                     loading="lazy"
+                     decoding="async" />
+                <div style="min-width: 0;">
+                    <div class="has-text-weight-semibold is-size-6 is-flex is-align-items-center" style="gap: 0.3rem;">
+                        <span class="has-text-weight-semibold">{{ post.owner.userName }}</span>
+                        <span v-if="post.owner.isVerified" class="icon is-small has-text-info" title="Verified photographer" aria-label="Verified photographer">
+                            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                        </span>
+                    </div>
+                    <p class="is-size-7 has-text-grey">{{ formatDate(post.createdAtUtc) }}</p>
+                </div>
+            </a>
+
+            <div class="is-flex is-align-items-center" style="gap: 0.25rem;">
+                <button v-if="hasCameraMetadata(post.camera)"
+                        type="button"
+                        class="button is-surface is-small"
+                        v-on:click="openMetadataModal(post)"
+                        aria-label="View camera EXIF metadata"
+                        title="Camera EXIF metadata">
+                    <span class="icon is-small" aria-hidden="true"><i class="fa-solid fa-camera"></i></span>
+                </button>
+                <button type="button"
+                        class="button is-surface is-small"
+                        v-on:click="copyPhotoLink(post.id)"
+                        aria-label="Copy photo link"
+                        title="Copy link">
+                    <span class="icon is-small" aria-hidden="true"><i class="fa-solid fa-link"></i></span>
+                </button>
+                <button v-if="canShare"
+                        type="button"
+                        class="button is-surface is-small"
+                        v-on:click="sharePhoto(post)"
+                        aria-label="Share photo"
+                        title="Share">
+                    <span class="icon is-small" aria-hidden="true"><i class="fa-solid fa-share-nodes"></i></span>
+                </button>
+                <button v-if="isAuthenticated"
+                        type="button"
+                        class="button is-surface is-small"
+                        v-on:click="openReportModal(post)"
+                        aria-label="Report photo"
+                        title="Report photo">
+                    <span class="icon is-small" aria-hidden="true"><i class="fa-regular fa-flag"></i></span>
+                </button>
+            </div>
+        </header>
+
+        <a :href="`/photos/${post.id}`" class="photo-card-media">
+            <figure class="filter" :class="post.filter || 'pure'">
+                <img :src="post.imageUrl"
+                     :alt="post.description || `Photo by ${post.owner.userName}`"
+                     loading="lazy"
+                     decoding="async" />
+            </figure>
+        </a>
+
+        <div class="photo-card-body">
+            <div class="photo-card-actions">
+                <div class="is-flex is-align-items-center" style="gap: 0.25rem;">
+                    <button type="button"
+                            class="button is-surface is-small"
+                            :class="{ 'is-liked': post.liked }"
+                            :aria-pressed="post.liked ? 'true' : 'false'"
+                            :aria-label="post.liked ? 'Unlike photo' : 'Like photo'"
+                            v-on:click="toggleLike(post)">
+                        <span class="icon" aria-hidden="true">
+                            <i :class="post.liked ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
+                        </span>
+                    </button>
+
+                    <button type="button"
+                            class="button is-surface is-small has-text-weight-semibold"
+                            v-on:click="openLikesModal(post)"
+                            :aria-label="`${post.likes.length} likes, view who liked this photo`">
+                        {{ post.likes.length }} {{ post.likes.length === 1 ? 'like' : 'likes' }}
+                    </button>
+
+                    <a :href="`/photos/${post.id}#comments`"
+                       class="button is-surface is-small"
+                       :aria-label="`${post.comments.length} comments`">
+                        <span class="icon is-small" aria-hidden="true"><i class="fa-regular fa-comment"></i></span>
+                        <span>{{ post.comments.length }}</span>
+                    </a>
+                </div>
+
+                <button type="button"
+                        class="button is-surface is-small"
+                        :class="{ 'is-bookmarked': post.bookmarked }"
+                        :aria-pressed="post.bookmarked ? 'true' : 'false'"
+                        :aria-label="post.bookmarked ? 'Remove bookmark' : 'Bookmark photo'"
+                        v-on:click="toggleBookmark(post)">
+                    <span class="icon" aria-hidden="true">
+                        <i :class="post.bookmarked ? 'fa-solid fa-bookmark' : 'fa-regular fa-bookmark'"></i>
+                    </span>
+                </button>
+            </div>
+
+            <p v-if="post.description" class="is-size-6">
+                <a :href="`/users/${encodeURIComponent(post.owner.userName)}`" class="has-text-weight-semibold mr-1">{{ post.owner.userName }}</a>
+                <span>{{ post.description }}</span>
+            </p>
+
+            <div v-if="post.tags && post.tags.length > 0" class="tags are-small mb-0">
+                <a v-for="tag in post.tags"
+                   :key="tag.id"
+                   :href="`/tag/${encodeURIComponent(tag.name)}`"
+                   class="tag is-rounded">
+                    #{{ tag.name }}
+                </a>
+            </div>
+
+            <div v-if="post.comments && post.comments.length > 0" class="is-size-7">
+                <template v-for="comment in post.comments.slice(-2)" :key="comment.id">
+                    <div class="is-flex is-justify-content-space-between is-align-items-flex-start mb-1" style="gap: 0.5rem;">
+                        <p style="word-break: break-word;">
+                            <a :href="`/users/${encodeURIComponent(comment.owner.userName)}`" class="has-text-weight-semibold mr-1">{{ comment.owner.userName }}</a>
+                            <span>{{ comment.text }}</span>
+                        </p>
+                        <button v-if="canDeleteComment(comment, post)"
+                                type="button"
+                                class="delete is-small"
+                                aria-label="Delete comment"
+                                v-on:click="deleteComment(post, comment.id)"></button>
+                    </div>
+                </template>
+                <a v-if="post.comments.length > 2" :href="`/photos/${post.id}#comments`" class="has-text-grey">
+                    View all {{ post.comments.length }} comments
+                </a>
+            </div>
+
+            <form v-if="isAuthenticated"
+                  v-on:submit.prevent="submitComment(post)"
+                  class="field has-addons mt-auto mb-0">
+                <div class="control is-expanded">
+                    <label :for="`comment-input-${post.id}`" class="visually-hidden">Add a comment</label>
+                    <input :id="`comment-input-${post.id}`"
+                           v-model="commentDrafts[post.id]"
+                           type="text"
+                           class="input is-small"
+                           maxlength="500"
+                           placeholder="Add a comment..."
+                           v-on:keydown="onCommentKeydown($event, post)" />
+                </div>
+                <div class="control">
+                    <button type="submit"
+                            class="button is-small is-primary"
+                            :class="{ 'is-loading': submittingComments[post.id] }"
+                            :disabled="!(commentDrafts[post.id] && commentDrafts[post.id].trim()) || submittingComments[post.id]">
+                        Post
+                    </button>
+                </div>
+            </form>
+        </div>
+    </article>
+</div>
+
+<div v-else-if="hasLoadedOnce && !isLoading" class="empty-state">
+    <p class="is-size-5 has-text-weight-semibold mb-2">No photos to display yet</p>
+    <p class="is-size-6">Check back soon or explore community uploads.</p>
+</div>
+
+<div ref="sentinelRef" class="has-text-centered py-5">
+    <button v-if="hasMore"
+            type="button"
+            class="button is-primary is-outlined"
+            :class="{ 'is-loading': isLoading }"
+            :disabled="isLoading"
+            v-on:click="loadNextPage">
+        Load more photos
+    </button>
+    <p v-else-if="posts.length > 0" class="is-size-7 has-text-grey">
+        You have reached the end.
+    </p>
+</div>

@@ -1,0 +1,8 @@
+@model string?
+@if (!string.IsNullOrWhiteSpace(Model))
+{
+    var isError = Model.StartsWith("Error", StringComparison.OrdinalIgnoreCase);
+    <div class="notification @(isError ? "is-danger" : "is-success") is-light" role="status">
+        @Model
+    </div>
+}

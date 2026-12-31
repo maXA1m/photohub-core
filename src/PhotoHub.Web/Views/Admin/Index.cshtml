@@ -1,4 +1,94 @@
 @{
-    ViewData["Title"] = "Admin";
+    Layout = "_Admin";
+    ViewData["Title"] = "Overview";
 }
-<h1>Admin Dashboard</h1>
+
+<div id="admin-app" data-admin-view="index" v-cloak>
+    <header class="admin-header">
+        <div>
+            <h1 class="title is-3 mb-1">Admin Overview</h1>
+            <p class="subtitle is-6 has-text-grey">Platform health, activity snapshot, and pending moderation queue.</p>
+        </div>
+        <button type="button" class="button is-light is-small" :class="{ 'is-loading': isLoadingStats }" v-on:click="loadStats(); loadReports()">
+            <span class="icon is-small" aria-hidden="true"><i class="fa-solid fa-rotate"></i></span>
+            <span>Refresh</span>
+        </button>
+    </header>
+
+    <div v-if="stats" class="admin-stat-grid">
+        <div class="admin-stat-card">
+            <p class="admin-stat-label">Registered Users</p>
+            <p class="admin-stat-value">{{ stats.usersCount }}</p>
+        </div>
+        <div class="admin-stat-card">
+            <p class="admin-stat-label">Uploaded Photos</p>
+            <p class="admin-stat-value">{{ stats.photosCount }}</p>
+        </div>
+        <div class="admin-stat-card">
+            <p class="admin-stat-label">Total Likes</p>
+            <p class="admin-stat-value">{{ stats.likesCount }}</p>
+        </div>
+        <div class="admin-stat-card">
+            <p class="admin-stat-label">Total Comments</p>
+            <p class="admin-stat-value">{{ stats.commentsCount }}</p>
+        </div>
+        <div class="admin-stat-card">
+            <p class="admin-stat-label">Open Photo Reports</p>
+            <p class="admin-stat-value" :class="{ 'has-text-danger': stats.openPhotoReportsCount > 0 }">{{ stats.openPhotoReportsCount }}</p>
+        </div>
+        <div class="admin-stat-card">
+            <p class="admin-stat-label">Open User Reports</p>
+            <p class="admin-stat-value" :class="{ 'has-text-danger': stats.openUserReportsCount > 0 }">{{ stats.openUserReportsCount }}</p>
+        </div>
+    </div>
+
+    <div class="columns is-variable is-4 mt-2">
+        <div class="column is-6">
+            <div class="admin-panel p-5">
+                <div class="is-flex is-align-items-center is-justify-content-space-between mb-3">
+                    <h2 class="title is-5 mb-0">Open Photo Reports</h2>
+                    <a class="button is-small is-light" href="/admin/reports">View all</a>
+                </div>
+                <div v-if="photoReports.length > 0" class="is-flex is-flex-direction-column" style="gap: 0.75rem;">
+                    <div v-for="report in photoReports.slice(0, 5)" :key="report.id" class="is-flex is-align-items-center is-justify-content-space-between" style="gap: 0.75rem;">
+                        <div>
+                            <p class="has-text-weight-semibold is-size-6">
+                                <a :href="`/photos/${report.photoId}`">Photo #{{ report.photoId }}</a>
+                                <span class="has-text-grey is-size-7">by &#64;{{ report.photoOwnerUserName }}</span>
+                            </p>
+                            <p class="is-size-7">{{ report.reason }}</p>
+                        </div>
+                        <span class="tag is-warning is-light is-rounded">Open</span>
+                    </div>
+                </div>
+                <p v-else class="has-text-grey is-size-6">No open photo reports.</p>
+            </div>
+        </div>
+
+        <div class="column is-6">
+            <div class="admin-panel p-5">
+                <div class="is-flex is-align-items-center is-justify-content-space-between mb-3">
+                    <h2 class="title is-5 mb-0">Open User Reports</h2>
+                    <a class="button is-small is-light" href="/admin/reports">View all</a>
+                </div>
+                <div v-if="userReports.length > 0" class="is-flex is-flex-direction-column" style="gap: 0.75rem;">
+                    <div v-for="report in userReports.slice(0, 5)" :key="report.id" class="is-flex is-align-items-center is-justify-content-space-between" style="gap: 0.75rem;">
+                        <div>
+                            <p class="has-text-weight-semibold is-size-6">
+                                <a :href="`/users/${encodeURIComponent(report.reportedUserName)}`">&#64;{{ report.reportedUserName }}</a>
+                                <span class="has-text-grey is-size-7">reported by &#64;{{ report.reporterUserName }}</span>
+                            </p>
+                            <p class="is-size-7">{{ report.reason }}</p>
+                        </div>
+                        <span class="tag is-warning is-light is-rounded">Open</span>
+                    </div>
+                </div>
+                <p v-else class="has-text-grey is-size-6">No open user reports.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script type="module" src="~/js/pages/admin.js"></script>
+}
