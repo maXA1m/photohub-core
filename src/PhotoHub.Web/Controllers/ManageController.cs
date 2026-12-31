@@ -55,18 +55,19 @@ public sealed partial class ManageController : Controller
     public string? StatusMessage { get; set; }
 
     [HttpGet]
+    [HttpGet("/Manage")]
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         var identityUser = await _userManager.GetUserAsync(User);
         if (identityUser is null || string.IsNullOrWhiteSpace(_currentUser.UserName))
         {
-            return NotFound();
+            return await SignOutAndRedirectToLoginAsync();
         }
 
         var profileResult = await _userService.GetProfileAsync(_currentUser.UserName, ct);
         if (profileResult.IsFailure)
         {
-            return NotFound();
+            return await SignOutAndRedirectToLoginAsync();
         }
 
         var profile = profileResult.Value;
@@ -191,7 +192,7 @@ public sealed partial class ManageController : Controller
         var user = await _userManager.GetUserAsync(User);
         if (user is null)
         {
-            return NotFound();
+            return await SignOutAndRedirectToLoginAsync();
         }
 
         if (string.IsNullOrWhiteSpace(user.Email))
@@ -214,7 +215,7 @@ public sealed partial class ManageController : Controller
         var user = await _userManager.GetUserAsync(User);
         if (user is null)
         {
-            return NotFound();
+            return await SignOutAndRedirectToLoginAsync();
         }
 
         var hasPassword = await _userManager.HasPasswordAsync(user);
@@ -238,7 +239,7 @@ public sealed partial class ManageController : Controller
         var user = await _userManager.GetUserAsync(User);
         if (user is null)
         {
-            return NotFound();
+            return await SignOutAndRedirectToLoginAsync();
         }
 
         var changePasswordResult = await _userManager.ChangePasswordAsync(user, model.OldPassword, model.NewPassword);
@@ -261,7 +262,7 @@ public sealed partial class ManageController : Controller
         var user = await _userManager.GetUserAsync(User);
         if (user is null)
         {
-            return NotFound();
+            return await SignOutAndRedirectToLoginAsync();
         }
 
         var hasPassword = await _userManager.HasPasswordAsync(user);
@@ -285,7 +286,7 @@ public sealed partial class ManageController : Controller
         var user = await _userManager.GetUserAsync(User);
         if (user is null)
         {
-            return NotFound();
+            return await SignOutAndRedirectToLoginAsync();
         }
 
         var addPasswordResult = await _userManager.AddPasswordAsync(user, model.NewPassword);
@@ -307,7 +308,7 @@ public sealed partial class ManageController : Controller
         var user = await _userManager.GetUserAsync(User);
         if (user is null)
         {
-            return NotFound();
+            return await SignOutAndRedirectToLoginAsync();
         }
 
         var currentLogins = await _userManager.GetLoginsAsync(user);
@@ -333,7 +334,7 @@ public sealed partial class ManageController : Controller
         var user = await _userManager.GetUserAsync(User);
         if (user is null)
         {
-            return NotFound();
+            return await SignOutAndRedirectToLoginAsync();
         }
 
         var result = await _userManager.RemoveLoginAsync(user, model.LoginProvider, model.ProviderKey);
@@ -354,7 +355,7 @@ public sealed partial class ManageController : Controller
         var user = await _userManager.GetUserAsync(User);
         if (user is null)
         {
-            return NotFound();
+            return await SignOutAndRedirectToLoginAsync();
         }
 
         var model = new TwoFactorAuthenticationViewModel
@@ -374,7 +375,7 @@ public sealed partial class ManageController : Controller
         var user = await _userManager.GetUserAsync(User);
         if (user is null)
         {
-            return NotFound();
+            return await SignOutAndRedirectToLoginAsync();
         }
 
         if (!user.TwoFactorEnabled)
@@ -393,7 +394,7 @@ public sealed partial class ManageController : Controller
         var user = await _userManager.GetUserAsync(User);
         if (user is null)
         {
-            return NotFound();
+            return await SignOutAndRedirectToLoginAsync();
         }
 
         var disable2faResult = await _userManager.SetTwoFactorEnabledAsync(user, false);
@@ -414,7 +415,7 @@ public sealed partial class ManageController : Controller
         var user = await _userManager.GetUserAsync(User);
         if (user is null)
         {
-            return NotFound();
+            return await SignOutAndRedirectToLoginAsync();
         }
 
         var model = new EnableAuthenticatorViewModel();
@@ -430,7 +431,7 @@ public sealed partial class ManageController : Controller
         var user = await _userManager.GetUserAsync(User);
         if (user is null)
         {
-            return NotFound();
+            return await SignOutAndRedirectToLoginAsync();
         }
 
         if (!ModelState.IsValid)
@@ -488,7 +489,7 @@ public sealed partial class ManageController : Controller
         var user = await _userManager.GetUserAsync(User);
         if (user is null)
         {
-            return NotFound();
+            return await SignOutAndRedirectToLoginAsync();
         }
 
         await _userManager.SetTwoFactorEnabledAsync(user, false);
@@ -505,7 +506,7 @@ public sealed partial class ManageController : Controller
         var user = await _userManager.GetUserAsync(User);
         if (user is null)
         {
-            return NotFound();
+            return await SignOutAndRedirectToLoginAsync();
         }
 
         if (!user.TwoFactorEnabled)
@@ -524,7 +525,7 @@ public sealed partial class ManageController : Controller
         var user = await _userManager.GetUserAsync(User);
         if (user is null)
         {
-            return NotFound();
+            return await SignOutAndRedirectToLoginAsync();
         }
 
         if (!user.TwoFactorEnabled)
@@ -542,6 +543,12 @@ public sealed partial class ManageController : Controller
         };
 
         return View(nameof(ShowRecoveryCodes), model);
+    }
+
+    private async Task<IActionResult> SignOutAndRedirectToLoginAsync()
+    {
+        await _signInManager.SignOutAsync();
+        return RedirectToAction(nameof(AccountController.Login), "Account");
     }
 
     private async Task PopulateReadOnlyProfileFieldsAsync(IndexViewModel model, CancellationToken ct)
