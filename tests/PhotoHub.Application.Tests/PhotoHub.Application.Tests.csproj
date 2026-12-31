@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\PhotoHub.Application\PhotoHub.Application.csproj" />
+    <ProjectReference Include="..\..\src\PhotoHub.Infrastructure\PhotoHub.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>
