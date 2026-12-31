@@ -1,4 +1,4 @@
-﻿name: CI
+name: CI
 
 on:
   push:
@@ -36,15 +36,8 @@ jobs:
         run: dotnet build PhotoHub.slnx --no-restore -c Release -warnaserror
 
       - name: Test
-        run: |
-          if find tests -name '*Tests.cs' | grep -q .; then
-            dotnet test --solution PhotoHub.slnx --no-build -c Release
-          else
-            echo "No test files yet in scaffold PR; skipping test execution."
-          fi
+        run: dotnet test --solution PhotoHub.slnx --no-build -c Release
 
       - name: Verify frontend ES modules syntax
         run: |
-          if [ -d src/PhotoHub.Web/wwwroot/js ]; then
-            find src/PhotoHub.Web/wwwroot/js -type f -name '*.js' -print0 | xargs -0 -n1 node --check
-          fi
+          find src/PhotoHub.Web/wwwroot/js -type f -name '*.js' -print0 | xargs -0 -n1 node --check
