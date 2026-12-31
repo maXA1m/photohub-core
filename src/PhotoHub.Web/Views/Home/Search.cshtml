@@ -144,7 +144,7 @@
             <div v-show="activeTab === 'users'" id="users-panel" role="tabpanel">
                 <div v-if="users.length > 0" class="columns is-multiline">
                     <div v-for="person in users" :key="person.id" class="column is-4-desktop is-6-tablet">
-                        <div class="box is-flex is-align-items-center is-justify-content-space-between" style="gap: 0.75rem;">
+                        <div class="box is-full-height is-flex is-flex-direction-row is-align-items-center is-justify-content-space-between" style="gap: 0.75rem;">
                             <a :href="`/users/${encodeURIComponent(person.userName)}`" class="is-flex is-align-items-center" style="gap: 0.75rem; min-width: 0;">
                                 <img :src="person.avatarUrl"
                                      :alt="`${person.userName} avatar`"

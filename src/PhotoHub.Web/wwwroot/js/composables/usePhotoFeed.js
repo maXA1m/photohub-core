@@ -49,6 +49,34 @@ export function usePhotoFeed({
   const canShare = typeof navigator.share === 'function';
 
   let observer = null;
+  let scrollFrameId = null;
+
+  function isSentinelNearViewport() {
+    const el = sentinelRef.value;
+    if (!el) {
+      return false;
+    }
+
+    const rect = el.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) {
+      return false;
+    }
+
+    return rect.top <= window.innerHeight + 360;
+  }
+
+  function scheduleViewportCheck() {
+    if (scrollFrameId !== null || !hasMore.value || isLoading.value) {
+      return;
+    }
+
+    scrollFrameId = window.requestAnimationFrame(() => {
+      scrollFrameId = null;
+      if (hasMore.value && !isLoading.value && isSentinelNearViewport()) {
+        loadNextPage();
+      }
+    });
+  }
 
   async function loadNextPage() {
     if (isLoading.value || !hasMore.value) {
@@ -57,6 +85,8 @@ export function usePhotoFeed({
 
     isLoading.value = true;
     loadError.value = '';
+
+    let loadedNewItems = false;
 
     try {
       const url = buildUrl(page.value, pageSize);
@@ -68,11 +98,12 @@ export function usePhotoFeed({
         if (!existingIds.has(photo.id)) {
           posts.value.push(photo);
           existingIds.add(photo.id);
+          loadedNewItems = true;
         }
       }
 
       totalCount.value = typeof result?.totalCount === 'number' ? result.totalCount : posts.value.length;
-      hasMore.value = Boolean(result?.hasMore);
+      hasMore.value = Boolean(result?.hasMore) && incoming.length > 0;
       page.value += 1;
       hasLoadedOnce.value = true;
     } catch (error) {
@@ -80,6 +111,12 @@ export function usePhotoFeed({
       showToast(loadError.value, 'danger');
     } finally {
       isLoading.value = false;
+      if (loadedNewItems && hasMore.value) {
+        await nextTick();
+        if (isSentinelNearViewport()) {
+          loadNextPage();
+        }
+      }
     }
   }
 
@@ -309,7 +346,7 @@ export function usePhotoFeed({
           loadNextPage();
         }
       },
-      { rootMargin: '240px 0px' },
+      { rootMargin: '360px 0px' },
     );
 
     observer.observe(sentinelRef.value);
@@ -321,6 +358,8 @@ export function usePhotoFeed({
 
   onMounted(() => {
     setupObserver();
+    window.addEventListener('scroll', scheduleViewportCheck, { passive: true });
+    window.addEventListener('resize', scheduleViewportCheck, { passive: true });
     if (autoLoad) {
       loadNextPage();
     }
@@ -331,6 +370,12 @@ export function usePhotoFeed({
       observer.disconnect();
       observer = null;
     }
+    if (scrollFrameId !== null) {
+      window.cancelAnimationFrame(scrollFrameId);
+      scrollFrameId = null;
+    }
+    window.removeEventListener('scroll', scheduleViewportCheck);
+    window.removeEventListener('resize', scheduleViewportCheck);
   });
 
   return {

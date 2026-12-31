@@ -171,45 +171,13 @@ public sealed class MetadataExtractorImageInspector : IImageInspector
             var ifd0 = directories.OfType<ExifIfd0Directory>().FirstOrDefault();
             var subIfd = directories.OfType<ExifSubIfdDirectory>().FirstOrDefault();
 
-            var manufacturer = ifd0?.GetDescription(ExifDirectoryBase.TagMake);
-            var model = ifd0?.GetDescription(ExifDirectoryBase.TagModel);
+            var manufacturer = CleanExifString(ifd0?.GetDescription(ExifDirectoryBase.TagMake));
+            var model = CleanExifString(ifd0?.GetDescription(ExifDirectoryBase.TagModel));
 
-            int? iso = null;
-            if (subIfd is not null &&
-                subIfd.TryGetInt32(ExifDirectoryBase.TagIsoEquivalent, out var parsedIso) &&
-                parsedIso >= CameraMetadata.MinIso &&
-                parsedIso <= CameraMetadata.MaxIso)
-            {
-                iso = parsedIso;
-            }
-
-            double? exposure = null;
-            if (subIfd is not null &&
-                subIfd.TryGetDouble(ExifDirectoryBase.TagExposureTime, out var parsedExposure) &&
-                double.IsFinite(parsedExposure) &&
-                parsedExposure > 0)
-            {
-                exposure = parsedExposure;
-            }
-
-            double? aperture = null;
-            if (subIfd is not null &&
-                subIfd.TryGetDouble(ExifDirectoryBase.TagFNumber, out var parsedAperture) &&
-                double.IsFinite(parsedAperture) &&
-                parsedAperture > 0 &&
-                parsedAperture <= CameraMetadata.MaxAperture)
-            {
-                aperture = parsedAperture;
-            }
-
-            double? focalLength = null;
-            if (subIfd is not null &&
-                subIfd.TryGetDouble(ExifDirectoryBase.TagFocalLength, out var parsedFocalLength) &&
-                double.IsFinite(parsedFocalLength) &&
-                parsedFocalLength >= 0)
-            {
-                focalLength = parsedFocalLength;
-            }
+            var iso = ExtractIso(subIfd);
+            var exposure = ExtractExposure(subIfd);
+            var aperture = ExtractAperture(subIfd);
+            var focalLength = ExtractFocalLength(subIfd);
 
             return CameraMetadata.Create(manufacturer, model, iso, exposure, aperture, focalLength);
         }
@@ -228,5 +196,158 @@ public sealed class MetadataExtractorImageInspector : IImageInspector
                 stream.Position = 0;
             }
         }
+    }
+
+    private static string? CleanExifString(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return null;
+        }
+
+        var cleaned = raw.Replace("\0", string.Empty, StringComparison.Ordinal).Trim();
+        return cleaned.Length == 0 ? null : cleaned;
+    }
+
+    private static int? ExtractIso(ExifSubIfdDirectory? subIfd)
+    {
+        if (subIfd is null)
+        {
+            return null;
+        }
+
+        int[] isoTags =
+        [
+            ExifDirectoryBase.TagIsoEquivalent,
+            ExifDirectoryBase.TagRecommendedExposureIndex,
+            ExifDirectoryBase.TagStandardOutputSensitivity,
+        ];
+
+        foreach (var tag in isoTags)
+        {
+            var parsed = TryReadFirstInt(subIfd, tag);
+            if (parsed.HasValue && parsed.Value >= CameraMetadata.MinIso && parsed.Value <= CameraMetadata.MaxIso)
+            {
+                return parsed.Value;
+            }
+        }
+
+        return null;
+    }
+
+    private static int? TryReadFirstInt(MetadataExtractor.Directory directory, int tagType)
+    {
+        if (!directory.ContainsTag(tagType))
+        {
+            return null;
+        }
+
+        if (directory.TryGetInt32(tagType, out var direct))
+        {
+            return direct;
+        }
+
+        return directory.GetObject(tagType) switch
+        {
+            ushort[] ushorts when ushorts.Length > 0 => ushorts[0],
+            short[] shorts when shorts.Length > 0 => shorts[0],
+            int[] ints when ints.Length > 0 => ints[0],
+            uint[] uints when uints.Length > 0 && uints[0] <= int.MaxValue => (int)uints[0],
+            _ => null,
+        };
+    }
+
+    private static double? TryReadDouble(MetadataExtractor.Directory directory, int tagType)
+    {
+        if (!directory.ContainsTag(tagType))
+        {
+            return null;
+        }
+
+        if (directory.TryGetRational(tagType, out var rational))
+        {
+            var value = rational.ToDouble();
+            if (double.IsFinite(value))
+            {
+                return value;
+            }
+        }
+
+        if (directory.TryGetDouble(tagType, out var direct) && double.IsFinite(direct))
+        {
+            return direct;
+        }
+
+        return null;
+    }
+
+    private static double? ExtractExposure(ExifSubIfdDirectory? subIfd)
+    {
+        if (subIfd is null)
+        {
+            return null;
+        }
+
+        var exposure = TryReadDouble(subIfd, ExifDirectoryBase.TagExposureTime);
+        if (exposure.HasValue && exposure.Value > 0)
+        {
+            return Math.Round(exposure.Value, 6);
+        }
+
+        var shutterSpeed = TryReadDouble(subIfd, ExifDirectoryBase.TagShutterSpeed);
+        if (shutterSpeed.HasValue)
+        {
+            var computed = Math.Pow(2, -shutterSpeed.Value);
+            if (double.IsFinite(computed) && computed > 0)
+            {
+                return Math.Round(computed, 6);
+            }
+        }
+
+        return null;
+    }
+
+    private static double? ExtractAperture(ExifSubIfdDirectory? subIfd)
+    {
+        if (subIfd is null)
+        {
+            return null;
+        }
+
+        var aperture = TryReadDouble(subIfd, ExifDirectoryBase.TagFNumber);
+        if (aperture.HasValue && aperture.Value > 0 && aperture.Value <= CameraMetadata.MaxAperture)
+        {
+            return Math.Round(aperture.Value, 2);
+        }
+
+        var apex = TryReadDouble(subIfd, ExifDirectoryBase.TagAperture);
+        if (apex.HasValue)
+        {
+            var computed = Math.Pow(2, apex.Value / 2.0);
+            if (double.IsFinite(computed) && computed > 0 && computed <= CameraMetadata.MaxAperture)
+            {
+                return Math.Round(computed, 2);
+            }
+        }
+
+        return null;
+    }
+
+    private static double? ExtractFocalLength(ExifSubIfdDirectory? subIfd)
+    {
+        if (subIfd is null)
+        {
+            return null;
+        }
+
+        var focalLength = TryReadDouble(subIfd, ExifDirectoryBase.TagFocalLength)
+            ?? TryReadDouble(subIfd, ExifDirectoryBase.Tag35MMFilmEquivFocalLength);
+
+        if (focalLength.HasValue && focalLength.Value >= 0)
+        {
+            return Math.Round(focalLength.Value, 1);
+        }
+
+        return null;
     }
 }
