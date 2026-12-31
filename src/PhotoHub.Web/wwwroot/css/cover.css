@@ -1,0 +1,224 @@
+/* PhotoHub full-viewport landing cover (Home/Cover.cshtml) */
+
+.cover-hero {
+  position: relative;
+  min-block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  background-color: #0e1116;
+  color: #ffffff;
+  isolation: isolate;
+}
+
+.cover-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: url("/images/cover-1.jpg");
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.cover-slide {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0;
+  will-change: opacity, transform;
+}
+
+.cover-slide-1 {
+  background-image: url("/images/cover-1.jpg");
+  opacity: 1;
+}
+
+.cover-slide-2 {
+  background-image: url("/images/cover-2.jpg");
+}
+
+.cover-slide-3 {
+  background-image: url("/images/cover-3.jpg");
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cover-slide {
+    animation: cover-crossfade 24s ease-in-out infinite;
+  }
+
+  .cover-slide-1 {
+    animation-delay: 0s;
+  }
+
+  .cover-slide-2 {
+    animation-delay: 8s;
+  }
+
+  .cover-slide-3 {
+    animation-delay: 16s;
+  }
+
+  .cover-hero.is-paused .cover-slide {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes cover-crossfade {
+  0% {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+
+  6% {
+    opacity: 1;
+  }
+
+  33% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  40% {
+    opacity: 0;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+
+/* Dark gradient scrim ensuring crisp WCAG AAA text legibility over every cover photo */
+.cover-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgb(10 14 20 / 0.56) 0%,
+    rgb(10 14 20 / 0.64) 50%,
+    rgb(10 14 20 / 0.82) 100%
+  );
+}
+
+.cover-header,
+.cover-content,
+.cover-footer {
+  position: relative;
+  z-index: 2;
+}
+
+.cover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+}
+
+.cover-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: #ffffff;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.cover-brand:hover,
+.cover-brand:focus-visible {
+  color: #ffffff;
+  opacity: 0.92;
+}
+
+.cover-content {
+  margin-block: auto;
+  padding: 2.5rem 1.5rem;
+  max-inline-size: 48rem;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.cover-title {
+  margin-block-end: 1rem;
+  font-size: clamp(2.25rem, 5.5vw, 4rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  text-shadow: 0 2px 16px rgb(0 0 0 / 0.4);
+}
+
+.cover-subtitle {
+  margin-block-end: 2rem;
+  margin-inline: auto;
+  max-inline-size: 36rem;
+  font-size: clamp(1.05rem, 2.2vw, 1.3rem);
+  line-height: 1.55;
+  color: rgb(255 255 255 / 0.92);
+  text-shadow: 0 1px 10px rgb(0 0 0 / 0.35);
+}
+
+.cover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+}
+
+.cover-actions .button.is-ghost-light {
+  background-color: rgb(255 255 255 / 0.14);
+  border: 1px solid rgb(255 255 255 / 0.4);
+  color: #ffffff;
+  backdrop-filter: blur(8px);
+}
+
+.cover-actions .button.is-ghost-light:hover,
+.cover-actions .button.is-ghost-light:focus-visible {
+  background-color: rgb(255 255 255 / 0.24);
+  border-color: rgb(255 255 255 / 0.65);
+  color: #ffffff;
+}
+
+.cover-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem 1.5rem;
+  font-size: 0.875rem;
+  color: rgb(255 255 255 / 0.82);
+}
+
+.cover-footer a {
+  color: rgb(255 255 255 / 0.92);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.cover-footer a:hover,
+.cover-footer a:focus-visible {
+  color: #ffffff;
+}
+
+/* Reduced motion: static first cover photo with zero animation */
+@media (prefers-reduced-motion: reduce) {
+  .cover-slide {
+    animation: none;
+    transform: none;
+    opacity: 0;
+  }
+
+  .cover-slide-1 {
+    opacity: 1;
+  }
+}
