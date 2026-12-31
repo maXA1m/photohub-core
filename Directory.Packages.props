@@ -26,6 +26,6 @@
     <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />
 
     <!-- Analyzers -->
-    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.359" />
+    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.367" />
   </ItemGroup>
 </Project>
