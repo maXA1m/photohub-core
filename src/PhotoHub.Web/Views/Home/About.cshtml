@@ -1,4 +1,69 @@
 @{
     ViewData["Title"] = "About";
 }
-<h1>About PhotoHub</h1>
+
+<section class="section">
+    <div class="container" style="max-width: 56rem;">
+        <div class="mb-6">
+            <h1 class="title is-2">About PhotoHub</h1>
+            <p class="subtitle is-5 has-text-grey">
+                A clean, fast photography community focused on visual craft, camera metadata, and distraction-free discovery.
+            </p>
+        </div>
+
+        <div class="columns is-multiline">
+            <div class="column is-6">
+                <div class="box h-100">
+                    <span class="icon is-medium has-text-primary mb-2" aria-hidden="true">
+                        <i class="fa-solid fa-camera fa-lg"></i>
+                    </span>
+                    <h2 class="title is-5 mb-2">EXIF Camera Storytelling</h2>
+                    <p>
+                        Automatically read camera brand, lens model, ISO, aperture, shutter speed, and focal length directly on upload, and search community photos by shooting settings.
+                    </p>
+                </div>
+            </div>
+            <div class="column is-6">
+                <div class="box h-100">
+                    <span class="icon is-medium has-text-primary mb-2" aria-hidden="true">
+                        <i class="fa-solid fa-wand-magic-sparkles fa-lg"></i>
+                    </span>
+                    <h2 class="title is-5 mb-2">Non-Destructive Filters</h2>
+                    <p>
+                        Preview 14 curated CSS filter presets in real time while preserving your original upload quality.
+                    </p>
+                </div>
+            </div>
+            <div class="column is-6">
+                <div class="box h-100">
+                    <span class="icon is-medium has-text-primary mb-2" aria-hidden="true">
+                        <i class="fa-solid fa-circle-half-stroke fa-lg"></i>
+                    </span>
+                    <h2 class="title is-5 mb-2">Adaptive Light &amp; Dark Themes</h2>
+                    <p>
+                        Follows your operating system color scheme automatically or lets you pin Light/Dark mode with six accessible accent palettes.
+                    </p>
+                </div>
+            </div>
+            <div class="column is-6">
+                <div class="box h-100">
+                    <span class="icon is-medium has-text-primary mb-2" aria-hidden="true">
+                        <i class="fa-solid fa-shield-heart fa-lg"></i>
+                    </span>
+                    <h2 class="title is-5 mb-2">Privacy &amp; Safety Controls</h2>
+                    <p>
+                        Protect your account with two-factor authentication, private profile controls, account blocking, and community moderation workflows.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="buttons mt-5">
+            <a class="button is-primary" asp-controller="Photos" asp-action="Index">Explore Photos</a>
+            @if (User.Identity?.IsAuthenticated != true)
+            {
+                <a class="button is-light" asp-controller="Account" asp-action="Register">Create an account</a>
+            }
+        </div>
+    </div>
+</section>

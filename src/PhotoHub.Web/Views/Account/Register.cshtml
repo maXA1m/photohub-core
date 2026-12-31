@@ -1,13 +1,100 @@
 @model RegisterViewModel
 @{
-    ViewData["Title"] = "Register";
+    ViewData["Title"] = "Create account";
+    var returnUrl = ViewData["ReturnUrl"] as string;
 }
-<h1>Register</h1>
-<form asp-action="Register" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
-    <div asp-validation-summary="All"></div>
-    <input asp-for="UserName" />
-    <input asp-for="Email" />
-    <input asp-for="Password" />
-    <input asp-for="ConfirmPassword" />
-    <button type="submit">Register</button>
-</form>
+
+<section class="section">
+    <div class="container" style="max-width: 28rem;">
+        <div class="box p-5">
+            <h1 class="title is-3 mb-2">Create account</h1>
+            <p class="subtitle is-6 has-text-grey mb-5">Join the PhotoHub photography community.</p>
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="notification is-danger is-light" role="alert">
+                    <div asp-validation-summary="ModelOnly"></div>
+                </div>
+            }
+
+            <form asp-controller="Account" asp-action="Register" asp-route-returnurl="@returnUrl" method="post">
+                <div class="field">
+                    <label class="label" asp-for="UserName">Username</label>
+                    <div class="control has-icons-left">
+                        <input asp-for="UserName"
+                               class="input"
+                               autocomplete="username"
+                               spellcheck="false"
+                               autocapitalize="none"
+                               autocorrect="off"
+                               enterkeyhint="next"
+                               required />
+                        <span class="icon is-small is-left" aria-hidden="true">
+                            <i class="fa-regular fa-user"></i>
+                        </span>
+                    </div>
+                    <span asp-validation-for="UserName" class="help is-danger"></span>
+                </div>
+
+                <div class="field">
+                    <label class="label" asp-for="Email">Email</label>
+                    <div class="control has-icons-left">
+                        <input asp-for="Email"
+                               type="email"
+                               class="input"
+                               autocomplete="email"
+                               spellcheck="false"
+                               enterkeyhint="next"
+                               required />
+                        <span class="icon is-small is-left" aria-hidden="true">
+                            <i class="fa-regular fa-envelope"></i>
+                        </span>
+                    </div>
+                    <span asp-validation-for="Email" class="help is-danger"></span>
+                </div>
+
+                <div class="field">
+                    <label class="label" asp-for="Password">Password</label>
+                    <div class="control has-icons-left">
+                        <input asp-for="Password"
+                               class="input"
+                               autocomplete="new-password"
+                               minlength="8"
+                               enterkeyhint="next"
+                               required />
+                        <span class="icon is-small is-left" aria-hidden="true">
+                            <i class="fa-solid fa-lock"></i>
+                        </span>
+                    </div>
+                    <p class="help">At least 8 characters with uppercase, lowercase, and a digit.</p>
+                    <span asp-validation-for="Password" class="help is-danger"></span>
+                </div>
+
+                <div class="field">
+                    <label class="label" asp-for="ConfirmPassword">Confirm password</label>
+                    <div class="control has-icons-left">
+                        <input asp-for="ConfirmPassword"
+                               class="input"
+                               autocomplete="new-password"
+                               enterkeyhint="done"
+                               required />
+                        <span class="icon is-small is-left" aria-hidden="true">
+                            <i class="fa-solid fa-lock"></i>
+                        </span>
+                    </div>
+                    <span asp-validation-for="ConfirmPassword" class="help is-danger"></span>
+                </div>
+
+                <div class="field mt-5">
+                    <button type="submit" class="button is-primary is-fullwidth">Create account</button>
+                </div>
+            </form>
+
+            <hr />
+            <p class="has-text-centered is-size-6">
+                Already have an account?
+                <a asp-controller="Account" asp-action="Login" asp-route-returnurl="@returnUrl" class="has-text-weight-semibold">Log in</a>
+            </p>
+        </div>
+    </div>
+</section>

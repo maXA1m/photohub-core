@@ -1,0 +1,213 @@
+/* PhotoHub Admin console layout (Bulma 1.0.4 light/dark theme tokens) */
+
+.admin-shell {
+  display: grid;
+  grid-template-columns: 16rem minmax(0, 1fr);
+  min-block-size: 100dvh;
+  background-color: var(--bulma-scheme-main-bis);
+  color: var(--bulma-text);
+}
+
+.admin-sidebar {
+  position: sticky;
+  inset-block-start: 0;
+  block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.25rem 1rem;
+  overflow-y: auto;
+  background-color: var(--bulma-scheme-main);
+  border-inline-end: 1px solid var(--bulma-border);
+}
+
+.admin-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-inline: 0.5rem;
+  padding-block-end: 0.75rem;
+  border-block-end: 1px solid var(--bulma-border-weak, var(--bulma-border));
+  color: var(--bulma-text-strong);
+  font-weight: 700;
+  font-size: 1.05rem;
+  text-decoration: none;
+}
+
+.admin-nav-section-label {
+  padding-inline: 0.75rem;
+  margin-block-end: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bulma-text-weak);
+}
+
+.admin-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.admin-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--bulma-radius);
+  color: var(--bulma-text);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.admin-nav-link:hover,
+.admin-nav-link:focus-visible {
+  background-color: var(--bulma-scheme-main-ter);
+  color: var(--bulma-text-strong);
+}
+
+.admin-nav-link.is-active {
+  background-color: var(--app-accent);
+  color: var(--app-accent-contrast);
+}
+
+.admin-sidebar-footer {
+  margin-block-start: auto;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--bulma-border-weak, var(--bulma-border));
+}
+
+.admin-main {
+  min-inline-size: 0;
+  padding: 1.5rem 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.admin-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block-end: 1rem;
+  border-block-end: 1px solid var(--bulma-border-weak, var(--bulma-border));
+}
+
+.admin-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 1rem;
+}
+
+.admin-stat-card {
+  padding: 1.15rem 1.25rem;
+  background-color: var(--bulma-scheme-main);
+  color: var(--bulma-text);
+  border: 1px solid var(--bulma-border-weak, var(--bulma-border));
+  border-radius: var(--bulma-radius-large);
+  box-shadow: var(--app-shadow-sm);
+}
+
+.admin-stat-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--bulma-text-weak);
+}
+
+.admin-stat-value {
+  margin-block-start: 0.35rem;
+  font-size: 1.85rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--bulma-text-strong);
+}
+
+.admin-panel {
+  background-color: var(--bulma-scheme-main);
+  color: var(--bulma-text);
+  border: 1px solid var(--bulma-border-weak, var(--bulma-border));
+  border-radius: var(--bulma-radius-large);
+  overflow: hidden;
+  box-shadow: var(--app-shadow-sm);
+}
+
+.admin-table-wrap {
+  overflow-x: auto;
+}
+
+.admin-table-wrap .table {
+  margin-block-end: 0;
+  background-color: transparent;
+}
+
+.admin-mobile-nav {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .admin-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-sidebar {
+    display: none;
+  }
+
+  .admin-main {
+    padding: 1.25rem 1rem calc(var(--app-mobile-nav-height) + env(safe-area-inset-bottom, 0px) + 1.25rem);
+  }
+
+  .admin-mobile-nav {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    min-block-size: var(--app-mobile-nav-height);
+    padding-inline: 0.5rem;
+    padding-block-end: env(safe-area-inset-bottom, 0px);
+    background-color: var(--bulma-scheme-main);
+    border-block-start: 1px solid var(--bulma-border);
+    box-shadow: 0 -2px 12px rgb(0 0 0 / 0.1);
+  }
+
+  .admin-mobile-nav-item {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    min-inline-size: 3rem;
+    min-block-size: 2.75rem;
+    padding: 0.35rem 0.5rem;
+    border-radius: var(--bulma-radius);
+    color: var(--bulma-text);
+    font-size: 0.72rem;
+    text-decoration: none;
+  }
+
+  .admin-mobile-nav-item:hover,
+  .admin-mobile-nav-item:focus-visible,
+  .admin-mobile-nav-item.is-active {
+    color: var(--app-accent);
+    background-color: var(--bulma-scheme-main-ter);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-nav-link {
+    transition: none;
+  }
+}

@@ -1,5 +1,16 @@
 @{
-    ViewData["Title"] = "Locked out";
+    ViewData["Title"] = "Account locked";
 }
-<h1>Locked out</h1>
-<p>This account has been temporarily locked out. Please try again later.</p>
+
+<section class="section">
+    <div class="container" style="max-width: 30rem;">
+        <div class="box has-text-centered p-6">
+            <span class="icon is-large has-text-warning mb-3" aria-hidden="true">
+                <i class="fa-solid fa-lock fa-2x"></i>
+            </span>
+            <h1 class="title is-3 mb-2">Account temporarily locked</h1>
+            <p class="mb-5">Too many unsuccessful sign-in attempts. Please wait a few minutes and try again.</p>
+            <a class="button is-light" asp-controller="Account" asp-action="Login">Back to log in</a>
+        </div>
+    </div>
+</section>

@@ -1,7 +1,23 @@
+@using PhotoHub.Web.Views.Manage
 @{
     ViewData["Title"] = "Generate recovery codes";
+    ViewData[ManageNavPages.ActivePageKey] = ManageNavPages.TwoFactorAuthentication;
 }
-<h1>Generate recovery codes</h1>
-<form asp-action="GenerateRecoveryCodes" method="post">
-    <button type="submit">Generate recovery codes</button>
-</form>
+
+<div class="box">
+    <h2 class="title is-5 mb-3">Generate New 2FA Recovery Codes</h2>
+
+    <div class="notification is-warning is-light">
+        <p class="mb-2"><strong>Store these codes in a safe place.</strong></p>
+        <p>
+            Generating new recovery codes invalidates any previous unused codes. If you lose your authenticator device without recovery codes, you may lose access to your account.
+        </p>
+    </div>
+
+    <form asp-controller="Manage" asp-action="GenerateRecoveryCodes" method="post">
+        <div class="buttons">
+            <button type="submit" class="button is-danger">Generate recovery codes</button>
+            <a class="button is-light" asp-controller="Manage" asp-action="TwoFactorAuthentication">Cancel</a>
+        </div>
+    </form>
+</div>

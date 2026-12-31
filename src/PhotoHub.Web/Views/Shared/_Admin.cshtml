@@ -1,0 +1,132 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnvironment
+@{
+    var theme = ThemeCookieHelper.ReadOrDefault(Context.Request);
+    var themeAttr = theme.Mode switch
+    {
+        ThemeMode.Light => "light",
+        ThemeMode.Dark => "dark",
+        _ => null,
+    };
+    var colorScheme = theme.Mode switch
+    {
+        ThemeMode.Light => "light",
+        ThemeMode.Dark => "dark",
+        _ => "light dark",
+    };
+    var accentAttr = theme.Accent.ToString().ToLowerInvariant();
+    var csrfToken = Antiforgery.GetAndStoreTokens(Context).RequestToken ?? string.Empty;
+    var vueModulePath = HostEnvironment.IsDevelopment()
+        ? "/lib/vue/vue.esm-browser.js"
+        : "/lib/vue/vue.esm-browser.prod.js";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+}
+<!DOCTYPE html>
+<html lang="en" data-theme="@themeAttr" data-accent="@accentAttr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="@colorScheme" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="csrf-token" content="@csrfToken" />
+    <title>@(ViewData["Title"] is string pageTitle && !string.IsNullOrWhiteSpace(pageTitle) ? $"{pageTitle} - PhotoHub Admin" : "PhotoHub Admin")</title>
+    <link rel="stylesheet" href="~/lib/bulma/bulma.min.css" />
+    <link rel="stylesheet" href="~/lib/fontawesome/css/all.min.css" />
+    <link rel="stylesheet" href="~/css/theme.css" />
+    <link rel="stylesheet" href="~/css/site.css" />
+    <link rel="stylesheet" href="~/css/admin.css" />
+    <!script type="importmap">
+    {
+        "imports": {
+            "vue": "@vueModulePath"
+        }
+    }
+    </!script>
+</head>
+<body>
+    <a class="skip-link" href="#admin-main-content">Skip to admin content</a>
+    <div id="preloader" data-hidden="" data-loading="false" aria-hidden="true"></div>
+
+    <div class="admin-shell">
+        <aside class="admin-sidebar" aria-label="Admin navigation">
+            <a class="admin-brand" asp-controller="Admin" asp-action="Index">
+                <span>
+                    <i class="fa-solid fa-shield-halved mr-2 has-text-primary" aria-hidden="true"></i>
+                    PhotoHub Admin
+                </span>
+            </a>
+
+            <nav aria-label="Admin sections">
+                <p class="admin-nav-section-label">Moderation &amp; Insights</p>
+                <ul class="admin-nav-list">
+                    <li>
+                        <a class="admin-nav-link @(currentAction == "Index" ? "is-active" : "")"
+                           href="/admin">
+                            <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
+                            <span>Overview</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="admin-nav-link @(currentAction == "Stats" ? "is-active" : "")"
+                           href="/admin/stats">
+                            <i class="fa-solid fa-chart-column" aria-hidden="true"></i>
+                            <span>Statistics</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="admin-nav-link @(currentAction == "Users" ? "is-active" : "")"
+                           href="/admin/users">
+                            <i class="fa-solid fa-users" aria-hidden="true"></i>
+                            <span>Users</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="admin-nav-link @(currentAction == "Reports" ? "is-active" : "")"
+                           href="/admin/reports">
+                            <i class="fa-solid fa-flag" aria-hidden="true"></i>
+                            <span>Reports</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="admin-sidebar-footer">
+                <a class="admin-nav-link" href="/">
+                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                    <span>Back to PhotoHub</span>
+                </a>
+            </div>
+        </aside>
+
+        <main id="admin-main-content" class="admin-main" tabindex="-1">
+            @RenderBody()
+        </main>
+    </div>
+
+    <nav class="admin-mobile-nav" aria-label="Admin mobile navigation">
+        <a class="admin-mobile-nav-item @(currentAction == "Index" ? "is-active" : "")" href="/admin">
+            <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
+            <span>Overview</span>
+        </a>
+        <a class="admin-mobile-nav-item @(currentAction == "Stats" ? "is-active" : "")" href="/admin/stats">
+            <i class="fa-solid fa-chart-column" aria-hidden="true"></i>
+            <span>Stats</span>
+        </a>
+        <a class="admin-mobile-nav-item @(currentAction == "Users" ? "is-active" : "")" href="/admin/users">
+            <i class="fa-solid fa-users" aria-hidden="true"></i>
+            <span>Users</span>
+        </a>
+        <a class="admin-mobile-nav-item @(currentAction == "Reports" ? "is-active" : "")" href="/admin/reports">
+            <i class="fa-solid fa-flag" aria-hidden="true"></i>
+            <span>Reports</span>
+        </a>
+        <a class="admin-mobile-nav-item" href="/">
+            <i class="fa-solid fa-house" aria-hidden="true"></i>
+            <span>Site</span>
+        </a>
+    </nav>
+
+    <div id="message" role="status" aria-live="polite" hidden></div>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -2,4 +2,31 @@
 @{
     ViewData["Title"] = $"#{Model.Name}";
 }
-<h1>#@Model.Name</h1>
+
+<section class="section">
+    <div class="container">
+        <div class="level mb-5">
+            <div class="level-left">
+                <div>
+                    <p class="is-size-7 is-uppercase has-text-weight-semibold has-text-grey">Tag</p>
+                    <h1 class="title is-2 mb-0">#@Model.Name</h1>
+                </div>
+            </div>
+            <div class="level-right">
+                <a class="button is-light" asp-controller="Photos" asp-action="Index">
+                    <span class="icon is-small" aria-hidden="true"><i class="fa-regular fa-compass"></i></span>
+                    <span>Back to Explore</span>
+                </a>
+            </div>
+        </div>
+
+        <div id="photo-feed-app" data-tag-id="@Model.Id" v-cloak>
+            <partial name="_PhotoCardList" />
+            <partial name="_PhotoModals" />
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script type="module" src="~/js/pages/tags-details.js"></script>
+}

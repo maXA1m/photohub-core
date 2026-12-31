@@ -1,10 +1,42 @@
 @model LoginWithRecoveryCodeViewModel
 @{
     ViewData["Title"] = "Recovery code verification";
+    var returnUrl = ViewData["ReturnUrl"] as string;
 }
-<h1>Recovery code verification</h1>
-<form asp-action="LoginWithRecoveryCode" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
-    <div asp-validation-summary="All"></div>
-    <input asp-for="RecoveryCode" />
-    <button type="submit">Log in</button>
-</form>
+
+<section class="section">
+    <div class="container" style="max-width: 28rem;">
+        <div class="box p-5">
+            <h1 class="title is-3 mb-2">Recovery code sign in</h1>
+            <p class="subtitle is-6 has-text-grey mb-5">
+                Enter one of your backup recovery codes. This login will not be remembered until you provide an authenticator code or disable 2FA.
+            </p>
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="notification is-danger is-light" role="alert">
+                    <div asp-validation-summary="ModelOnly"></div>
+                </div>
+            }
+
+            <form asp-controller="Account" asp-action="LoginWithRecoveryCode" asp-route-returnurl="@returnUrl" method="post">
+                <div class="field">
+                    <label class="label" asp-for="RecoveryCode">Recovery code</label>
+                    <div class="control">
+                        <input asp-for="RecoveryCode"
+                               class="input"
+                               autocomplete="one-time-code"
+                               spellcheck="false"
+                               enterkeyhint="done"
+                               required />
+                    </div>
+                    <span asp-validation-for="RecoveryCode" class="help is-danger"></span>
+                </div>
+
+                <div class="field mt-5">
+                    <button type="submit" class="button is-primary is-fullwidth">Log in</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>

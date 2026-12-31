@@ -1,4 +1,71 @@
 @{
-    ViewData["Title"] = "Welcome";
+    Layout = null;
+    ViewData["Title"] = "PhotoHub - Share Your Perspective";
+    var theme = ThemeCookieHelper.ReadOrDefault(Context.Request);
+    var accentAttr = theme.Accent.ToString().ToLowerInvariant();
 }
-<h1>Welcome to PhotoHub</h1>
+<!DOCTYPE html>
+<html lang="en" data-accent="@accentAttr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>@ViewData["Title"]</title>
+    <link rel="stylesheet" href="~/lib/bulma/bulma.min.css" />
+    <link rel="stylesheet" href="~/lib/fontawesome/css/all.min.css" />
+    <link rel="stylesheet" href="~/css/theme.css" />
+    <link rel="stylesheet" href="~/css/cover.css" />
+</head>
+<body>
+    <div class="cover-hero">
+        <div class="cover-backdrop" aria-hidden="true">
+            <div class="cover-slide cover-slide-1"></div>
+            <div class="cover-slide cover-slide-2"></div>
+            <div class="cover-slide cover-slide-3"></div>
+        </div>
+        <div class="cover-scrim" aria-hidden="true"></div>
+
+        <header class="cover-header">
+            <a class="cover-brand" asp-controller="Home" asp-action="Index">
+                <i class="fa-solid fa-camera-retro" aria-hidden="true"></i>
+                <span>PhotoHub</span>
+            </a>
+
+            <nav aria-label="Cover actions" class="buttons mb-0">
+                <a class="button is-small is-ghost-light" asp-controller="Photos" asp-action="Index">Explore</a>
+                <a class="button is-small is-ghost-light" asp-controller="Account" asp-action="Login">Log in</a>
+                <a class="button is-small is-primary" asp-controller="Account" asp-action="Register">Sign up</a>
+            </nav>
+        </header>
+
+        <main class="cover-content">
+            <h1 class="cover-title">Capture the light. Share the craft.</h1>
+            <p class="cover-subtitle">
+                A modern photography community built around authentic imagery, camera EXIF storytelling, curated filters, and distraction-free browsing.
+            </p>
+            <div class="cover-actions">
+                <a class="button is-primary is-medium" asp-controller="Account" asp-action="Register">
+                    <span class="icon" aria-hidden="true"><i class="fa-solid fa-user-plus"></i></span>
+                    <span>Join PhotoHub</span>
+                </a>
+                <a class="button is-ghost-light is-medium" asp-controller="Photos" asp-action="Index">
+                    <span class="icon" aria-hidden="true"><i class="fa-regular fa-compass"></i></span>
+                    <span>Explore Gallery</span>
+                </a>
+                <a class="button is-ghost-light is-medium" asp-controller="Account" asp-action="Login">
+                    <span>Log in</span>
+                </a>
+            </div>
+        </main>
+
+        <footer class="cover-footer">
+            <span>&copy; @DateTimeOffset.UtcNow.Year PhotoHub</span>
+            <div class="is-flex" style="gap: 1.25rem;">
+                <a asp-controller="Photos" asp-action="Index">Explore</a>
+                <a asp-controller="Home" asp-action="About">About</a>
+            </div>
+        </footer>
+    </div>
+</body>
+</html>

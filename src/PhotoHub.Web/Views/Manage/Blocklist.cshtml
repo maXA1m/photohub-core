@@ -1,4 +1,60 @@
+@using PhotoHub.Web.Views.Manage
 @{
     ViewData["Title"] = "Blocklist";
+    ViewData[ManageNavPages.ActivePageKey] = ManageNavPages.Blocklist;
 }
-<h1>Blocklist</h1>
+
+<div class="box">
+    <h2 class="title is-5 mb-2">Blocked Accounts</h2>
+    <p class="subtitle is-6 has-text-grey mb-5">Blocked accounts cannot view your profile or interact with your photos.</p>
+
+    <div id="blocklist-app" v-cloak>
+        <div v-if="blockedUsers.length > 0" class="is-flex is-flex-direction-column" style="gap: 0.85rem;">
+            <div v-for="person in blockedUsers"
+                 :key="person.id"
+                 class="is-flex is-align-items-center is-justify-content-space-between py-2"
+                 style="border-bottom: 1px solid var(--bulma-border-weak, var(--bulma-border)); gap: 0.75rem;">
+                <a :href="`/users/${encodeURIComponent(person.userName)}`" class="is-flex is-align-items-center" style="gap: 0.75rem;">
+                    <img :src="person.avatarUrl"
+                         :alt="`${person.userName} avatar`"
+                         class="avatar-sm"
+                         width="32"
+                         height="32"
+                         loading="lazy"
+                         decoding="async" />
+                    <div>
+                        <p class="has-text-weight-semibold">&#64;{{ person.userName }}</p>
+                        <p v-if="person.realName" class="is-size-7 has-text-grey">{{ person.realName }}</p>
+                    </div>
+                </a>
+
+                <button type="button"
+                        class="button is-small is-light"
+                        :class="{ 'is-loading': busyMap[person.userName] }"
+                        :disabled="busyMap[person.userName]"
+                        v-on:click="unblock(person)">
+                    Unblock
+                </button>
+            </div>
+        </div>
+
+        <div v-else-if="hasLoadedOnce && !isLoading" class="empty-state">
+            <p class="is-size-6 has-text-weight-semibold mb-1">No blocked accounts</p>
+            <p class="is-size-7">Accounts you block will appear here.</p>
+        </div>
+
+        <div v-if="hasMore" class="has-text-centered mt-4">
+            <button type="button"
+                    class="button is-small is-primary is-outlined"
+                    :class="{ 'is-loading': isLoading }"
+                    :disabled="isLoading"
+                    v-on:click="loadMore">
+                Load more
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script type="module" src="~/js/pages/manage-blocklist.js"></script>
+}

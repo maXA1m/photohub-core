@@ -2,9 +2,27 @@
 @{
     ViewData["Title"] = "Error";
 }
-<h1>Error</h1>
-<p>An error occurred while processing your request.</p>
-@if (Model.ShowRequestId)
-{
-    <p>Request ID: <code>@Model.RequestId</code></p>
-}
+
+<section class="section">
+    <div class="container" style="max-width: 40rem;">
+        <div class="box has-text-centered p-6">
+            <span class="icon is-large has-text-danger mb-3" aria-hidden="true">
+                <i class="fa-solid fa-triangle-exclamation fa-2x"></i>
+            </span>
+            <h1 class="title is-3">Something went wrong</h1>
+            <p class="subtitle is-6">An unexpected error occurred while processing your request.</p>
+
+            @if (Model.ShowRequestId)
+            {
+                <p class="is-size-7 has-text-grey mb-4">
+                    Request ID: <code>@Model.RequestId</code>
+                </p>
+            }
+
+            <div class="buttons is-centered">
+                <a class="button is-primary" asp-controller="Home" asp-action="Index">Return home</a>
+                <a class="button is-light" asp-controller="Photos" asp-action="Index">Explore photos</a>
+            </div>
+        </div>
+    </div>
+</section>

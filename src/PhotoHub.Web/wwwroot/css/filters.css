@@ -1,0 +1,199 @@
+/* PhotoHub CSS photo filters (14 presets matching DefaultSeedData.FilterNames) */
+
+.filter {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.filter > img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.filter::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* 1. Pure (original, no filter) */
+.filter.pure,
+.filter-pure {
+  filter: none;
+}
+
+.filter.pure::before,
+.filter-pure::before {
+  content: none;
+}
+
+/* 2. Nineties */
+.filter.nineties,
+.filter-nineties {
+  filter: contrast(1.1) brightness(1.1) saturate(1.3);
+}
+
+.filter.nineties::before,
+.filter-nineties::before {
+  background: rgb(243 106 188 / 0.3);
+  mix-blend-mode: screen;
+}
+
+/* 3. Aden */
+.filter.aden,
+.filter-aden {
+  filter: hue-rotate(-20deg) contrast(0.9) saturate(0.85) brightness(1.2);
+}
+
+.filter.aden::before,
+.filter-aden::before {
+  background: linear-gradient(to right, rgb(66 10 14 / 0.2) 0%, transparent 100%);
+  mix-blend-mode: darken;
+}
+
+/* 4. Brooklyn */
+.filter.brooklyn,
+.filter-brooklyn {
+  filter: contrast(0.9) brightness(1.1);
+}
+
+.filter.brooklyn::before,
+.filter-brooklyn::before {
+  background: radial-gradient(circle, rgb(168 223 193 / 0.4) 0%, rgb(196 183 200 / 1) 70%);
+  mix-blend-mode: overlay;
+}
+
+/* 5. Earlybird */
+.filter.earlybird,
+.filter-earlybird {
+  filter: contrast(0.9) sepia(0.2);
+}
+
+.filter.earlybird::before,
+.filter-earlybird::before {
+  background: radial-gradient(
+    circle,
+    rgb(208 186 142 / 1) 20%,
+    rgb(54 3 9 / 1) 85%,
+    rgb(29 2 16 / 1) 100%
+  );
+  mix-blend-mode: overlay;
+}
+
+/* 6. Gingham */
+.filter.gingham,
+.filter-gingham {
+  filter: brightness(1.05) hue-rotate(-10deg);
+}
+
+.filter.gingham::before,
+.filter-gingham::before {
+  background: linear-gradient(to right, rgb(66 10 14 / 0.2) 0%, transparent 100%);
+  mix-blend-mode: darken;
+}
+
+/* 7. Hudson */
+.filter.hudson,
+.filter-hudson {
+  filter: brightness(1.2) contrast(0.9) saturate(1.1);
+}
+
+.filter.hudson::before,
+.filter-hudson::before {
+  background: radial-gradient(circle, rgb(166 177 255 / 1) 50%, rgb(52 33 52 / 1) 100%);
+  mix-blend-mode: multiply;
+  opacity: 0.5;
+}
+
+/* 8. Inkwell */
+.filter.inkwell,
+.filter-inkwell {
+  filter: sepia(0.3) contrast(1.1) brightness(1.1) grayscale(1);
+}
+
+.filter.inkwell::before,
+.filter-inkwell::before {
+  content: none;
+}
+
+/* 9. Lo-Fi */
+.filter.lofi,
+.filter-lofi {
+  filter: saturate(1.1) contrast(1.5);
+}
+
+.filter.lofi::before,
+.filter-lofi::before {
+  background: radial-gradient(circle, transparent 70%, rgb(34 34 34 / 1) 150%);
+  mix-blend-mode: multiply;
+}
+
+/* 10. Perpetua */
+.filter.perpetua,
+.filter-perpetua {
+  filter: none;
+}
+
+.filter.perpetua::before,
+.filter-perpetua::before {
+  background: linear-gradient(to bottom, rgb(0 91 154 / 1) 0%, rgb(230 193 61 / 1) 100%);
+  mix-blend-mode: soft-light;
+  opacity: 0.5;
+}
+
+/* 11. Reyes */
+.filter.reyes,
+.filter-reyes {
+  filter: sepia(0.22) brightness(1.1) contrast(0.85) saturate(0.75);
+}
+
+.filter.reyes::before,
+.filter-reyes::before {
+  background: rgb(239 205 173 / 1);
+  mix-blend-mode: soft-light;
+  opacity: 0.5;
+}
+
+/* 12. Toaster */
+.filter.toaster,
+.filter-toaster {
+  filter: contrast(1.5) brightness(0.9);
+}
+
+.filter.toaster::before,
+.filter-toaster::before {
+  background: radial-gradient(circle, rgb(128 78 15 / 1) 0%, rgb(59 0 59 / 1) 100%);
+  mix-blend-mode: screen;
+}
+
+/* 13. Walden */
+.filter.walden,
+.filter-walden {
+  filter: brightness(1.1) hue-rotate(-10deg) sepia(0.3) saturate(1.6);
+}
+
+.filter.walden::before,
+.filter-walden::before {
+  background: rgb(0 68 204 / 1);
+  mix-blend-mode: screen;
+  opacity: 0.3;
+}
+
+/* 14. X-Pro */
+.filter.xpro,
+.filter-xpro {
+  filter: sepia(0.3);
+}
+
+.filter.xpro::before,
+.filter-xpro::before {
+  background: radial-gradient(circle, rgb(230 231 224 / 1) 40%, rgb(43 42 161 / 0.6) 110%);
+  mix-blend-mode: color-burn;
+}

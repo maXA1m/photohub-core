@@ -1,10 +1,60 @@
 @model TwoFactorAuthenticationViewModel
+@using PhotoHub.Web.Views.Manage
 @{
     ViewData["Title"] = "Two-factor authentication";
+    ViewData[ManageNavPages.ActivePageKey] = ManageNavPages.TwoFactorAuthentication;
 }
-<h1>Two-factor authentication</h1>
-@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
-{
-    <p role="status">@Model.StatusMessage</p>
-}
-<p>Enabled: @Model.Is2faEnabled | Recovery codes remaining: @Model.RecoveryCodesLeft</p>
+
+<partial name="_StatusMessage" model="Model.StatusMessage" />
+
+<div class="box">
+    <h2 class="title is-5 mb-4">Two-Factor Authentication (2FA)</h2>
+
+    @if (Model.Is2faEnabled)
+    {
+        if (Model.RecoveryCodesLeft == 0)
+        {
+            <div class="notification is-danger is-light">
+                <strong>You have no recovery codes left.</strong>
+                <p>Generate a new set of recovery codes so you do not lose access to your account.</p>
+            </div>
+        }
+        else if (Model.RecoveryCodesLeft <= 3)
+        {
+            <div class="notification is-warning is-light">
+                <strong>You have @Model.RecoveryCodesLeft recovery @(Model.RecoveryCodesLeft == 1 ? "code" : "codes") left.</strong>
+                <p>Consider generating a new set of recovery codes.</p>
+            </div>
+        }
+        else
+        {
+            <div class="notification is-success is-light">
+                Two-factor authentication is <strong>enabled</strong>. You have <strong>@Model.RecoveryCodesLeft</strong> recovery codes remaining.
+            </div>
+        }
+
+        <div class="buttons">
+            <a class="button is-warning is-light" asp-controller="Manage" asp-action="Disable2faWarning">Disable 2FA</a>
+            <a class="button is-light" asp-controller="Manage" asp-action="GenerateRecoveryCodesWarning">Reset recovery codes</a>
+        </div>
+    }
+    else
+    {
+        <p class="mb-4">Add an extra layer of security to your account using a TOTP authenticator app.</p>
+    }
+
+    <hr />
+
+    <h3 class="title is-6 mb-3">Authenticator App</h3>
+    <div class="buttons">
+        @if (!Model.HasAuthenticator)
+        {
+            <a class="button is-primary" asp-controller="Manage" asp-action="EnableAuthenticator">Set up authenticator app</a>
+        }
+        else
+        {
+            <a class="button is-primary" asp-controller="Manage" asp-action="EnableAuthenticator">Configure authenticator app</a>
+            <a class="button is-light" asp-controller="Manage" asp-action="ResetAuthenticatorWarning">Reset authenticator key</a>
+        }
+    </div>
+</div>

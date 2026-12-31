@@ -1,0 +1,28 @@
+@{
+    Layout = "/Views/Shared/_Layout.cshtml";
+}
+
+<section class="section">
+    <div class="container">
+        <div class="mb-5">
+            <h1 class="title is-3 mb-1">Account Settings</h1>
+            <p class="subtitle is-6 has-text-grey">Manage your profile, appearance, saved photos, privacy, and security.</p>
+        </div>
+
+        <div class="columns is-variable is-5">
+            <aside class="column is-3-desktop is-4-tablet" aria-label="Account settings navigation">
+                <div class="box">
+                    <partial name="_ManageNav" />
+                </div>
+            </aside>
+
+            <div class="column is-9-desktop is-8-tablet">
+                @RenderBody()
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}

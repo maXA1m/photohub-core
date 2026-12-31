@@ -1,4 +1,19 @@
+@using PhotoHub.Web.Views.Manage
 @{
     ViewData["Title"] = "Bookmarks";
+    ViewData[ManageNavPages.ActivePageKey] = ManageNavPages.Bookmarks;
 }
-<h1>Bookmarks</h1>
+
+<div class="mb-4">
+    <h2 class="title is-4 mb-1">Bookmarks</h2>
+    <p class="subtitle is-6 has-text-grey">Photos you saved for quick inspiration.</p>
+</div>
+
+<div id="photo-feed-app" v-cloak>
+    <partial name="_PhotoCardList" />
+    <partial name="_PhotoModals" />
+</div>
+
+@section Scripts {
+    <script type="module" src="~/js/pages/manage-bookmarks.js"></script>
+}

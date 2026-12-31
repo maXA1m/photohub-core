@@ -1,7 +1,21 @@
+@using PhotoHub.Web.Views.Manage
 @{
-    ViewData["Title"] = "Reset authenticator";
+    ViewData["Title"] = "Reset authenticator key";
+    ViewData[ManageNavPages.ActivePageKey] = ManageNavPages.TwoFactorAuthentication;
 }
-<h1>Reset authenticator key</h1>
-<form asp-action="ResetAuthenticator" method="post">
-    <button type="submit">Reset authenticator key</button>
-</form>
+
+<div class="box">
+    <h2 class="title is-5 mb-3">Reset Authenticator Key</h2>
+
+    <div class="notification is-warning is-light">
+        <p class="mb-2"><strong>If you reset your authenticator key, your authenticator app will stop working until you reconfigure it.</strong></p>
+        <p>This process disables 2FA until you verify your new authenticator app configuration.</p>
+    </div>
+
+    <form asp-controller="Manage" asp-action="ResetAuthenticator" method="post">
+        <div class="buttons">
+            <button type="submit" class="button is-danger">Reset authenticator key</button>
+            <a class="button is-light" asp-controller="Manage" asp-action="TwoFactorAuthentication">Cancel</a>
+        </div>
+    </form>
+</div>

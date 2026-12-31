@@ -1,0 +1,60 @@
+@using PhotoHub.Web.Views.Manage
+@inject Microsoft.AspNetCore.Identity.SignInManager<ApplicationUser> SignInManager
+@{
+    var hasExternalLogins = (await SignInManager.GetExternalAuthenticationSchemesAsync()).Any();
+}
+
+<nav class="menu" aria-label="Settings menu">
+    <p class="menu-label">General</p>
+    <ul class="menu-list">
+        <li>
+            <a class="@ManageNavPages.IndexNavClass(ViewContext)" asp-controller="Manage" asp-action="Index">
+                <span class="icon is-small mr-2" aria-hidden="true"><i class="fa-regular fa-id-card"></i></span>
+                <span>Profile</span>
+            </a>
+        </li>
+        <li>
+            <a class="@ManageNavPages.BookmarksNavClass(ViewContext)" asp-controller="Manage" asp-action="Bookmarks">
+                <span class="icon is-small mr-2" aria-hidden="true"><i class="fa-regular fa-bookmark"></i></span>
+                <span>Bookmarks</span>
+            </a>
+        </li>
+        <li>
+            <a class="@ManageNavPages.ChangeThemeNavClass(ViewContext)" asp-controller="Manage" asp-action="ChangeTheme">
+                <span class="icon is-small mr-2" aria-hidden="true"><i class="fa-solid fa-palette"></i></span>
+                <span>Appearance</span>
+            </a>
+        </li>
+        <li>
+            <a class="@ManageNavPages.BlocklistNavClass(ViewContext)" asp-controller="Manage" asp-action="Blocklist">
+                <span class="icon is-small mr-2" aria-hidden="true"><i class="fa-solid fa-user-slash"></i></span>
+                <span>Blocklist</span>
+            </a>
+        </li>
+    </ul>
+
+    <p class="menu-label">Security</p>
+    <ul class="menu-list">
+        <li>
+            <a class="@ManageNavPages.ChangePasswordNavClass(ViewContext)" asp-controller="Manage" asp-action="ChangePassword">
+                <span class="icon is-small mr-2" aria-hidden="true"><i class="fa-solid fa-key"></i></span>
+                <span>Password</span>
+            </a>
+        </li>
+        @if (hasExternalLogins)
+        {
+            <li>
+                <a class="@ManageNavPages.ExternalLoginsNavClass(ViewContext)" asp-controller="Manage" asp-action="ExternalLogins">
+                    <span class="icon is-small mr-2" aria-hidden="true"><i class="fa-solid fa-plug"></i></span>
+                    <span>External logins</span>
+                </a>
+            </li>
+        }
+        <li>
+            <a class="@ManageNavPages.TwoFactorAuthenticationNavClass(ViewContext)" asp-controller="Manage" asp-action="TwoFactorAuthentication">
+                <span class="icon is-small mr-2" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
+                <span>Two-factor auth</span>
+            </a>
+        </li>
+    </ul>
+</nav>

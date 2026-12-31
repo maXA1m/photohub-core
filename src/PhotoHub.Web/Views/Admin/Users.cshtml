@@ -1,4 +1,88 @@
 @{
-    ViewData["Title"] = "Admin Users";
+    Layout = "_Admin";
+    ViewData["Title"] = "Users";
 }
-<h1>Users Management</h1>
+
+<div id="admin-app" data-admin-view="users" v-cloak>
+    <header class="admin-header">
+        <div>
+            <h1 class="title is-3 mb-1">Users</h1>
+            <p class="subtitle is-6 has-text-grey">Browse accounts and manage photographer verification badges ({{ usersTotalCount }} total).</p>
+        </div>
+        <div class="field mb-0">
+            <label for="admin-user-search" class="visually-hidden">Filter loaded users</label>
+            <div class="control has-icons-left">
+                <input id="admin-user-search"
+                       v-model="userSearch"
+                       type="search"
+                       class="input is-small"
+                       placeholder="Filter by username or name..." />
+                <span class="icon is-small is-left" aria-hidden="true">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <div class="admin-panel">
+        <div class="admin-table-wrap">
+            <table class="table is-fullwidth is-hoverable is-vcentered">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Display Name</th>
+                        <th>Joined</th>
+                        <th class="has-text-right">Photos</th>
+                        <th>Status</th>
+                        <th class="has-text-right">Verification</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="person in filteredUsers" :key="person.id">
+                        <td>
+                            <a :href="`/users/${encodeURIComponent(person.userName)}`" class="has-text-weight-semibold">
+                                &#64;{{ person.userName }}
+                            </a>
+                        </td>
+                        <td>{{ person.realName || '—' }}</td>
+                        <td class="is-size-7">{{ formatDate(person.createdAtUtc) }}</td>
+                        <td class="has-text-right">{{ person.photosCount }}</td>
+                        <td>
+                            <span v-if="person.isVerified" class="tag is-info is-light is-rounded">
+                                <span class="icon is-small mr-1" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
+                                Verified
+                            </span>
+                            <span v-else class="tag is-light is-rounded">Standard</span>
+                        </td>
+                        <td class="has-text-right">
+                            <button type="button"
+                                    class="button is-small"
+                                    :class="[person.isVerified ? 'is-light' : 'is-primary', { 'is-loading': verifyBusy[person.id] }]"
+                                    :disabled="verifyBusy[person.id]"
+                                    v-on:click="toggleVerify(person)">
+                                {{ person.isVerified ? 'Revoke badge' : 'Verify user' }}
+                            </button>
+                        </td>
+                    </tr>
+                    <tr v-if="!isLoadingUsers && filteredUsers.length === 0">
+                        <td colspan="6" class="has-text-centered has-text-grey py-5">No matching users found.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div v-if="usersHasMore" class="has-text-centered">
+        <button type="button"
+                class="button is-primary is-outlined is-small"
+                :class="{ 'is-loading': isLoadingUsers }"
+                :disabled="isLoadingUsers"
+                v-on:click="loadUsers(false)">
+            Load more users
+        </button>
+    </div>
+</div>
+
+@section Scripts {
+    <script type="module" src="~/js/pages/admin.js"></script>
+}

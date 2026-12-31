@@ -1,12 +1,101 @@
 @model LoginViewModel
+@inject Microsoft.AspNetCore.Identity.SignInManager<ApplicationUser> SignInManager
 @{
     ViewData["Title"] = "Log in";
+    var returnUrl = ViewData["ReturnUrl"] as string;
+    var externalProviders = (await SignInManager.GetExternalAuthenticationSchemesAsync()).ToList();
+    var errorMessage = TempData["ErrorMessage"] as string;
 }
-<h1>Log in</h1>
-<form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
-    <div asp-validation-summary="All"></div>
-    <input asp-for="UserName" />
-    <input asp-for="Password" />
-    <input asp-for="RememberMe" />
-    <button type="submit">Log in</button>
-</form>
+
+<section class="section">
+    <div class="container" style="max-width: 28rem;">
+        <div class="box p-5">
+            <h1 class="title is-3 mb-2">Log in</h1>
+            <p class="subtitle is-6 has-text-grey mb-5">Welcome back to PhotoHub.</p>
+
+            @if (!string.IsNullOrWhiteSpace(errorMessage))
+            {
+                <div class="notification is-danger is-light" role="alert">@errorMessage</div>
+            }
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="notification is-danger is-light" role="alert">
+                    <div asp-validation-summary="ModelOnly"></div>
+                </div>
+            }
+
+            <form asp-controller="Account" asp-action="Login" asp-route-returnurl="@returnUrl" method="post">
+                <div class="field">
+                    <label class="label" asp-for="UserName">Username</label>
+                    <div class="control has-icons-left">
+                        <input asp-for="UserName"
+                               class="input"
+                               autocomplete="username"
+                               spellcheck="false"
+                               autocapitalize="none"
+                               autocorrect="off"
+                               enterkeyhint="next"
+                               required />
+                        <span class="icon is-small is-left" aria-hidden="true">
+                            <i class="fa-regular fa-user"></i>
+                        </span>
+                    </div>
+                    <span asp-validation-for="UserName" class="help is-danger"></span>
+                </div>
+
+                <div class="field">
+                    <label class="label" asp-for="Password">Password</label>
+                    <div class="control has-icons-left">
+                        <input asp-for="Password"
+                               class="input"
+                               autocomplete="current-password"
+                               enterkeyhint="done"
+                               required />
+                        <span class="icon is-small is-left" aria-hidden="true">
+                            <i class="fa-solid fa-lock"></i>
+                        </span>
+                    </div>
+                    <span asp-validation-for="Password" class="help is-danger"></span>
+                </div>
+
+                <div class="field is-flex is-align-items-center is-justify-content-space-between">
+                    <label class="checkbox">
+                        <input asp-for="RememberMe" type="checkbox" />
+                        <span>Remember me</span>
+                    </label>
+                    <a class="is-size-7" asp-controller="Account" asp-action="ForgotPassword">Forgot password?</a>
+                </div>
+
+                <div class="field mt-5">
+                    <button type="submit" class="button is-primary is-fullwidth">Log in</button>
+                </div>
+            </form>
+
+            @if (externalProviders.Count > 0)
+            {
+                <hr />
+                <p class="is-size-7 has-text-centered has-text-grey mb-3">Or continue with</p>
+                <form asp-controller="Account" asp-action="ExternalLogin" asp-route-returnurl="@returnUrl" method="post">
+                    <div class="buttons is-centered">
+                        @foreach (var provider in externalProviders)
+                        {
+                            <button type="submit"
+                                    class="button is-light is-fullwidth"
+                                    name="provider"
+                                    value="@provider.Name">
+                                Continue with @(provider.DisplayName ?? provider.Name)
+                            </button>
+                        }
+                    </div>
+                </form>
+            }
+
+            <hr />
+            <p class="has-text-centered is-size-6">
+                New to PhotoHub?
+                <a asp-controller="Account" asp-action="Register" asp-route-returnurl="@returnUrl" class="has-text-weight-semibold">Create an account</a>
+            </p>
+        </div>
+    </div>
+</section>

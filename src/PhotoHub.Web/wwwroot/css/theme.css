@@ -1,0 +1,167 @@
+/* PhotoHub theme architecture: Bulma 1.0.4 + light/dark color-scheme + 6 accent palettes */
+
+:root {
+  color-scheme: light dark;
+
+  --app-accent: #1496ed;
+  --app-accent-contrast: #ffffff;
+
+  /* App semantic surface tokens backed by Bulma 1.0.4 reactive scheme tokens */
+  --app-surface: var(--bulma-scheme-main);
+  --app-surface-subtle: var(--bulma-scheme-main-bis);
+  --app-surface-elevated: var(--bulma-scheme-main-ter);
+  --app-border: var(--bulma-border);
+  --app-border-weak: var(--bulma-border-weak);
+  --app-text: var(--bulma-text);
+  --app-text-strong: var(--bulma-text-strong);
+  --app-text-muted: var(--bulma-text-weak);
+  --app-shadow-sm: 0 2px 8px rgb(0 0 0 / 0.08);
+  --app-shadow-md: 0 8px 24px rgb(0 0 0 / 0.14);
+  --app-shadow-lg: 0 20px 48px rgb(0 0 0 / 0.28);
+  --app-navbar-height: 3.5rem;
+  --app-mobile-nav-height: 3.5rem;
+
+  /* Scrollbar color pairs (>= 3:1 thumb-to-track and thumb-to-surface contrast) */
+  --app-scrollbar-track-light: #eef1f5;
+  --app-scrollbar-track-dark: #181b20;
+  --app-scrollbar-thumb-light: #687385;
+  --app-scrollbar-thumb-dark: #8592a6;
+  --app-scrollbar-track: var(--app-scrollbar-track-light);
+  --app-scrollbar-thumb: var(--app-scrollbar-thumb-light);
+
+  @media (prefers-color-scheme: dark) {
+    --app-scrollbar-track: var(--app-scrollbar-track-dark);
+    --app-scrollbar-thumb: var(--app-scrollbar-thumb-dark);
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --app-scrollbar-track: light-dark(var(--app-scrollbar-track-light), var(--app-scrollbar-track-dark));
+    --app-scrollbar-thumb: light-dark(var(--app-scrollbar-thumb-light), var(--app-scrollbar-thumb-dark));
+  }
+
+  accent-color: var(--app-accent);
+  scrollbar-color: var(--app-scrollbar-thumb) var(--app-scrollbar-track);
+}
+
+/* Keep native UI & light-dark() synchronized with <meta name="color-scheme"> and Bulma's data-theme */
+:root:has(> head > meta[name="color-scheme"][content="light"]),
+html[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]),
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@supports not (color: light-dark(white, black)) {
+  html[data-theme="light"] {
+    --app-scrollbar-track: var(--app-scrollbar-track-light);
+    --app-scrollbar-thumb: var(--app-scrollbar-thumb-light);
+  }
+
+  html[data-theme="dark"] {
+    --app-scrollbar-track: var(--app-scrollbar-track-dark);
+    --app-scrollbar-thumb: var(--app-scrollbar-thumb-dark);
+  }
+}
+
+/* Accent palettes (matching Domain AccentColor enum) */
+:root[data-accent="info"],
+[data-accent="info"] {
+  --app-accent: #1496ed;
+  --app-accent-contrast: #ffffff;
+  --bulma-primary-h: 204deg;
+  --bulma-primary-s: 86%;
+  --bulma-primary-l: 50%;
+  --bulma-primary-invert-l: 100%;
+  --bulma-link-h: 204deg;
+  --bulma-link-s: 86%;
+  --bulma-link-l: 48%;
+}
+
+:root[data-accent="primary"],
+[data-accent="primary"] {
+  --app-accent: #00b89c;
+  --app-accent-contrast: #07221d;
+  --bulma-primary-h: 171deg;
+  --bulma-primary-s: 100%;
+  --bulma-primary-l: 41%;
+  --bulma-primary-invert-l: var(--bulma-primary-05-l);
+  --bulma-link-h: 171deg;
+  --bulma-link-s: 100%;
+  --bulma-link-l: 36%;
+}
+
+:root[data-accent="link"],
+[data-accent="link"] {
+  --app-accent: #485fc7;
+  --app-accent-contrast: #ffffff;
+  --bulma-primary-h: 229deg;
+  --bulma-primary-s: 53%;
+  --bulma-primary-l: 53%;
+  --bulma-primary-invert-l: 100%;
+  --bulma-link-h: 229deg;
+  --bulma-link-s: 53%;
+  --bulma-link-l: 53%;
+}
+
+:root[data-accent="success"],
+[data-accent="success"] {
+  --app-accent: #23a55a;
+  --app-accent-contrast: #ffffff;
+  --bulma-primary-h: 145deg;
+  --bulma-primary-s: 65%;
+  --bulma-primary-l: 39%;
+  --bulma-primary-invert-l: 100%;
+  --bulma-link-h: 145deg;
+  --bulma-link-s: 65%;
+  --bulma-link-l: 39%;
+}
+
+:root[data-accent="warning"],
+[data-accent="warning"] {
+  --app-accent: #ffb70f;
+  --app-accent-contrast: #1f1600;
+  --bulma-primary-h: 42deg;
+  --bulma-primary-s: 100%;
+  --bulma-primary-l: 53%;
+  --bulma-primary-invert-l: var(--bulma-warning-10-l);
+  --bulma-link-h: 40deg;
+  --bulma-link-s: 92%;
+  --bulma-link-l: 42%;
+}
+
+:root[data-accent="danger"],
+[data-accent="danger"] {
+  --app-accent: #e03150;
+  --app-accent-contrast: #ffffff;
+  --bulma-primary-h: 349deg;
+  --bulma-primary-s: 74%;
+  --bulma-primary-l: 53%;
+  --bulma-primary-invert-l: 100%;
+  --bulma-link-h: 349deg;
+  --bulma-link-s: 74%;
+  --bulma-link-l: 53%;
+}
+
+::selection {
+  background-color: var(--app-accent);
+  color: var(--app-accent-contrast);
+}
+
+/* Legacy scrollbar fallback for older WebKit/Blink engines without scrollbar-color */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--app-scrollbar-thumb);
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--app-scrollbar-track);
+  }
+}

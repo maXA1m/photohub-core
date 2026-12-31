@@ -1,41 +1,225 @@
 @inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnvironment
 @{
-    var theme = PhotoHub.Web.Extensions.ThemeCookieHelper.ReadOrDefault(Context.Request);
-    var csrfToken = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+    var theme = ThemeCookieHelper.ReadOrDefault(Context.Request);
+    var themeAttr = theme.Mode switch
+    {
+        ThemeMode.Light => "light",
+        ThemeMode.Dark => "dark",
+        _ => null,
+    };
+    var colorScheme = theme.Mode switch
+    {
+        ThemeMode.Light => "light",
+        ThemeMode.Dark => "dark",
+        _ => "light dark",
+    };
+    var accentAttr = theme.Accent.ToString().ToLowerInvariant();
+    var csrfToken = Antiforgery.GetAndStoreTokens(Context).RequestToken ?? string.Empty;
+    var vueModulePath = HostEnvironment.IsDevelopment()
+        ? "/lib/vue/vue.esm-browser.js"
+        : "/lib/vue/vue.esm-browser.prod.js";
+
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var isAdmin = isAuthenticated && User.IsInRole(IdentityRoles.Admin);
+    var userName = isAuthenticated ? User.Identity?.Name : null;
+    var currentUserDto = ViewData["CurrentUser"] as UserSummaryDto;
+
+    object? currentUserPayload = isAuthenticated
+        ? new
+        {
+            id = currentUserDto?.Id ?? 0,
+            userName = currentUserDto?.UserName ?? userName ?? string.Empty,
+            realName = currentUserDto?.RealName,
+            avatarUrl = currentUserDto?.AvatarUrl ?? "/images/defaults/def-male-logo.png",
+            isVerified = currentUserDto?.IsVerified ?? false,
+            isAdmin,
+        }
+        : null;
+
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
 }
 <!DOCTYPE html>
-<html lang="en" data-theme="@theme.Mode.ToString().ToLowerInvariant()" data-accent="@theme.Accent.ToString().ToLowerInvariant()">
+<html lang="en" data-theme="@themeAttr" data-accent="@accentAttr">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="@colorScheme" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="csrf-token" content="@csrfToken" />
-    <title>@ViewData["Title"] - PhotoHub</title>
+    <title>@(ViewData["Title"] is string pageTitle && !string.IsNullOrWhiteSpace(pageTitle) ? $"{pageTitle} - PhotoHub" : "PhotoHub")</title>
+    <link rel="stylesheet" href="~/lib/bulma/bulma.min.css" />
+    <link rel="stylesheet" href="~/lib/fontawesome/css/all.min.css" />
+    <link rel="stylesheet" href="~/css/theme.css" />
+    <link rel="stylesheet" href="~/css/filters.css" />
+    <link rel="stylesheet" href="~/css/site.css" />
+    @await RenderSectionAsync("Styles", required: false)
+    <!script type="importmap">
+    {
+        "imports": {
+            "vue": "@vueModulePath",
+            "exifr": "/lib/exifr/lite.esm.mjs"
+        }
+    }
+    </!script>
 </head>
 <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <div id="preloader" data-hidden="" data-loading="false" aria-hidden="true"></div>
+
     <header>
-        <nav>
-            <a asp-controller="Home" asp-action="Index">PhotoHub</a>
-            <a asp-controller="Photos" asp-action="Index">Explore</a>
-            <a asp-controller="Home" asp-action="About">About</a>
-            @if (User.Identity?.IsAuthenticated == true)
+        <nav class="navbar desktop-navbar" aria-label="Primary">
+            <div class="container">
+                <div class="navbar-brand">
+                    <a class="navbar-item brand-wordmark" asp-controller="Home" asp-action="Index">
+                        <span class="icon has-text-primary" aria-hidden="true">
+                            <i class="fa-solid fa-camera-retro"></i>
+                        </span>
+                        <span>PhotoHub</span>
+                    </a>
+                </div>
+
+                <div class="navbar-menu is-active">
+                    <div class="navbar-start">
+                        @if (isAuthenticated)
+                        {
+                            <a class="navbar-item @(currentController == "Home" && currentAction == "Index" ? "is-active" : "")"
+                               asp-controller="Home" asp-action="Index">
+                                <span class="icon is-small mr-1" aria-hidden="true"><i class="fa-solid fa-house"></i></span>
+                                <span>Feed</span>
+                            </a>
+                        }
+                        <a class="navbar-item @(currentController == "Photos" && currentAction == "Index" ? "is-active" : "")"
+                           asp-controller="Photos" asp-action="Index">
+                            <span class="icon is-small mr-1" aria-hidden="true"><i class="fa-regular fa-compass"></i></span>
+                            <span>Explore</span>
+                        </a>
+                        @if (isAuthenticated)
+                        {
+                            <a class="navbar-item @(currentController == "Home" && currentAction == "Search" ? "is-active" : "")"
+                               asp-controller="Home" asp-action="Search">
+                                <span class="icon is-small mr-1" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></span>
+                                <span>Search</span>
+                            </a>
+                        }
+                        <a class="navbar-item @(currentController == "Home" && currentAction == "About" ? "is-active" : "")"
+                           asp-controller="Home" asp-action="About">
+                            <span>About</span>
+                        </a>
+                    </div>
+
+                    <div class="navbar-end">
+                        @if (isAuthenticated)
+                        {
+                            <div class="navbar-item">
+                                <a class="button is-primary is-small" asp-controller="Photos" asp-action="Create">
+                                    <span class="icon is-small" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
+                                    <span>Upload</span>
+                                </a>
+                            </div>
+                            <a class="navbar-item @(currentController == "Manage" && currentAction == "Bookmarks" ? "is-active" : "")"
+                               asp-controller="Manage" asp-action="Bookmarks"
+                               title="Bookmarks" aria-label="Bookmarks">
+                                <span class="icon" aria-hidden="true"><i class="fa-regular fa-bookmark"></i></span>
+                            </a>
+                            <a class="navbar-item @(currentController == "Users" ? "is-active" : "")"
+                               asp-controller="Users" asp-action="Details" asp-route-userName="@userName">
+                                <span class="icon is-small mr-1" aria-hidden="true"><i class="fa-regular fa-user"></i></span>
+                                <span>@userName</span>
+                            </a>
+                            <a class="navbar-item @(currentController == "Manage" && currentAction != "Bookmarks" ? "is-active" : "")"
+                               asp-controller="Manage" asp-action="Index"
+                               title="Account settings" aria-label="Account settings">
+                                <span class="icon" aria-hidden="true"><i class="fa-solid fa-gear"></i></span>
+                            </a>
+                            @if (isAdmin)
+                            {
+                                <a class="navbar-item" asp-controller="Admin" asp-action="Index"
+                                   title="Admin console" aria-label="Admin console">
+                                    <span class="icon" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
+                                </a>
+                            }
+                            <div class="navbar-item">
+                                <form asp-controller="Account" asp-action="Logout" method="post">
+                                    <button type="submit" class="button is-surface is-small">
+                                        <span class="icon is-small" aria-hidden="true"><i class="fa-solid fa-right-from-bracket"></i></span>
+                                        <span>Log out</span>
+                                    </button>
+                                </form>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="navbar-item">
+                                <div class="buttons">
+                                    <a class="button is-surface is-small" asp-controller="Account" asp-action="Login">Log in</a>
+                                    <a class="button is-primary is-small" asp-controller="Account" asp-action="Register">Sign up</a>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <nav class="mobile-navbar" aria-label="Mobile">
+            <a class="mobile-navbar-item @(currentController == "Home" && currentAction == "Index" ? "is-active" : "")"
+               asp-controller="Home" asp-action="Index">
+                <i class="fa-solid fa-house" aria-hidden="true"></i>
+                <span>@(isAuthenticated ? "Feed" : "Home")</span>
+            </a>
+            <a class="mobile-navbar-item @(currentController == "Photos" && currentAction == "Index" ? "is-active" : "")"
+               asp-controller="Photos" asp-action="Index">
+                <i class="fa-regular fa-compass" aria-hidden="true"></i>
+                <span>Explore</span>
+            </a>
+            @if (isAuthenticated)
             {
-                <a asp-controller="Home" asp-action="Search">Search</a>
-                <a asp-controller="Photos" asp-action="Create">Upload</a>
-                <a asp-controller="Manage" asp-action="Index">Manage</a>
-                <form asp-controller="Account" asp-action="Logout" method="post">
-                    <button type="submit">Log out</button>
-                </form>
+                <a class="mobile-navbar-item @(currentController == "Photos" && currentAction == "Create" ? "is-active" : "")"
+                   asp-controller="Photos" asp-action="Create">
+                    <i class="fa-solid fa-circle-plus" aria-hidden="true"></i>
+                    <span>Upload</span>
+                </a>
+                <a class="mobile-navbar-item @(currentController == "Home" && currentAction == "Search" ? "is-active" : "")"
+                   asp-controller="Home" asp-action="Search">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <span>Search</span>
+                </a>
+                <a class="mobile-navbar-item @(currentController == "Users" ? "is-active" : "")"
+                   asp-controller="Users" asp-action="Details" asp-route-userName="@userName">
+                    <i class="fa-regular fa-user" aria-hidden="true"></i>
+                    <span>Profile</span>
+                </a>
+                <a class="mobile-navbar-item @(currentController == "Manage" ? "is-active" : "")"
+                   asp-controller="Manage" asp-action="Index">
+                    <i class="fa-solid fa-gear" aria-hidden="true"></i>
+                    <span>Settings</span>
+                </a>
             }
             else
             {
-                <a asp-controller="Account" asp-action="Login">Log in</a>
-                <a asp-controller="Account" asp-action="Register">Register</a>
+                <a class="mobile-navbar-item @(currentController == "Account" && currentAction == "Login" ? "is-active" : "")"
+                   asp-controller="Account" asp-action="Login">
+                    <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>
+                    <span>Log in</span>
+                </a>
+                <a class="mobile-navbar-item @(currentController == "Account" && currentAction == "Register" ? "is-active" : "")"
+                   asp-controller="Account" asp-action="Register">
+                    <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+                    <span>Sign up</span>
+                </a>
             }
         </nav>
     </header>
-    <main>
+
+    <main id="main-content" tabindex="-1">
         @RenderBody()
     </main>
+
+    <div id="message" role="status" aria-live="polite" hidden></div>
+    <script type="application/json" id="current-user-data">@Json.Serialize(currentUserPayload)</script>
+    <script type="module" src="~/js/core/navbar.js"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
