@@ -1,0 +1,12 @@
+@model LoginWith2faViewModel
+@{
+    ViewData["Title"] = "Two-factor authentication";
+}
+<h1>Two-factor authentication</h1>
+<form asp-action="LoginWith2fa" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
+    <div asp-validation-summary="All"></div>
+    <input asp-for="RememberMe" type="hidden" />
+    <input asp-for="TwoFactorCode" />
+    <input asp-for="RememberMachine" />
+    <button type="submit">Log in</button>
+</form>

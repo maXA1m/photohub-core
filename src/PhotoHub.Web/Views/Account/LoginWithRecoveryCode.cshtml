@@ -1,0 +1,10 @@
+@model LoginWithRecoveryCodeViewModel
+@{
+    ViewData["Title"] = "Recovery code verification";
+}
+<h1>Recovery code verification</h1>
+<form asp-action="LoginWithRecoveryCode" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
+    <div asp-validation-summary="All"></div>
+    <input asp-for="RecoveryCode" />
+    <button type="submit">Log in</button>
+</form>

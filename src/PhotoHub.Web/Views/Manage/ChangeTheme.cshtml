@@ -1,0 +1,14 @@
+@model ChangeThemeViewModel
+@{
+    ViewData["Title"] = "Appearance";
+}
+<h1>Appearance</h1>
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <p role="status">@Model.StatusMessage</p>
+}
+<form asp-action="ChangeTheme" method="post">
+    <select asp-for="Mode" asp-items="Html.GetEnumSelectList<ThemeMode>()"></select>
+    <select asp-for="Accent" asp-items="Html.GetEnumSelectList<AccentColor>()"></select>
+    <button type="submit">Save</button>
+</form>

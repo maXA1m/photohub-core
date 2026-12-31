@@ -1,0 +1,13 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Register";
+}
+<h1>Register</h1>
+<form asp-action="Register" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
+    <div asp-validation-summary="All"></div>
+    <input asp-for="UserName" />
+    <input asp-for="Email" />
+    <input asp-for="Password" />
+    <input asp-for="ConfirmPassword" />
+    <button type="submit">Register</button>
+</form>

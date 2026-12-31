@@ -1,0 +1,11 @@
+@model ExternalLoginViewModel
+@{
+    ViewData["Title"] = "External login";
+}
+<h1>Associate your @ViewData["LoginProvider"] account</h1>
+<form asp-action="ExternalLoginConfirmation" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
+    <div asp-validation-summary="All"></div>
+    <input asp-for="UserName" />
+    <input asp-for="Email" />
+    <button type="submit">Register</button>
+</form>

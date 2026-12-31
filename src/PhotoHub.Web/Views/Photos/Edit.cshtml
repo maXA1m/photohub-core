@@ -1,0 +1,12 @@
+@model EditPhotoViewModel
+@{
+    ViewData["Title"] = "Edit Photo";
+}
+<h1>Edit Photo</h1>
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+    <div asp-validation-summary="All"></div>
+    <input asp-for="Filter" />
+    <textarea asp-for="Description"></textarea>
+    <input asp-for="Tags" />
+    <button type="submit">Save</button>
+</form>

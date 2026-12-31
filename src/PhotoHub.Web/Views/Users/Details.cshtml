@@ -1,0 +1,13 @@
+@model UserProfileDto
+@{
+    ViewData["Title"] = Model.UserName;
+}
+<h1>@Model.UserName</h1>
+@if (!string.IsNullOrWhiteSpace(Model.RealName))
+{
+    <p>@Model.RealName</p>
+}
+@if (!string.IsNullOrWhiteSpace(Model.About))
+{
+    <p>@Model.About</p>
+}

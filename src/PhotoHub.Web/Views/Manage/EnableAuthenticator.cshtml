@@ -1,0 +1,11 @@
+@model EnableAuthenticatorViewModel
+@{
+    ViewData["Title"] = "Enable authenticator";
+}
+<h1>Configure authenticator app</h1>
+<p>Shared key: <code>@Model.SharedKey</code></p>
+<form asp-action="EnableAuthenticator" method="post">
+    <div asp-validation-summary="All"></div>
+    <input asp-for="Code" />
+    <button type="submit">Verify</button>
+</form>
