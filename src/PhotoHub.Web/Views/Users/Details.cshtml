@@ -59,10 +59,20 @@
                                         <span class="icon is-small" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
                                         <span>Upload</span>
                                     </a>
-                                    <a class="button is-light is-small" asp-controller="Manage" asp-action="Index">
-                                        <span class="icon is-small" aria-hidden="true"><i class="fa-solid fa-pen"></i></span>
-                                        <span>Edit profile</span>
+                                    <a class="button is-light is-small" asp-controller="Manage" asp-action="Bookmarks">
+                                        <span class="icon is-small" aria-hidden="true"><i class="fa-regular fa-bookmark"></i></span>
+                                        <span>Bookmarks</span>
                                     </a>
+                                    <a class="button is-light is-small" asp-controller="Manage" asp-action="Index">
+                                        <span class="icon is-small" aria-hidden="true"><i class="fa-solid fa-gear"></i></span>
+                                        <span>Settings</span>
+                                    </a>
+                                    <form asp-controller="Account" asp-action="Logout" method="post" class="is-inline">
+                                        <button type="submit" class="button is-surface is-small">
+                                            <span class="icon is-small" aria-hidden="true"><i class="fa-solid fa-right-from-bracket"></i></span>
+                                            <span>Log out</span>
+                                        </button>
+                                    </form>
                                 </template>
                                 <template v-else-if="isAuthenticated">
                                     <button v-if="!profile.isBlocked && !profile.isBlockedBy"

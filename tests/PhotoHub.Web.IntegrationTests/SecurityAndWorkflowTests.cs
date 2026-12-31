@@ -309,6 +309,39 @@ public sealed partial class SecurityAndWorkflowTests(PhotoHubWebApplicationFacto
         loginResponse.Headers.Location?.ToString().Should().Be("/");
     }
 
+    [Fact]
+    public async Task ManageIndex_WhenAuthenticated_ReturnsOk_AndSettingsLinkLivesOnProfile()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var client = _factory.CreateNoRedirectClient();
+
+        var userName = $"mng_{Guid.NewGuid():N}"[..16];
+        await PhotoHubWebApplicationFactory.RegisterAndSignInAsync(
+            client,
+            userName,
+            $"{userName}@example.test",
+            "TestPass123",
+            ct);
+
+        using (var manageResponse = await client.GetAsync(new Uri("/Manage/Index", UriKind.Relative), ct))
+        {
+            manageResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+
+        using (var shortManageResponse = await client.GetAsync(new Uri("/Manage", UriKind.Relative), ct))
+        {
+            shortManageResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+
+        using (var profileResponse = await client.GetAsync(new Uri($"/users/{userName}", UriKind.Relative), ct))
+        {
+            profileResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+            var html = await profileResponse.Content.ReadAsStringAsync(ct);
+            html.Should().Contain("/Manage/Index");
+            html.Should().Contain("Settings");
+        }
+    }
+
     private static byte[] BuildExifJpegBytes()
     {
         using var tiff = new MemoryStream();
