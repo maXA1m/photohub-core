@@ -189,6 +189,217 @@ public sealed partial class SecurityAndWorkflowTests(PhotoHubWebApplicationFacto
         verifyDoc.RootElement.GetProperty("description").GetString().Should().Be(OriginalDescription);
     }
 
+    [Fact]
+    public async Task CommentsAndReports_WithCsrfToken_ValidateAndPersistCleanly()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var client = _factory.CreateNoRedirectClient();
+
+        var userName = $"cmt_{Guid.NewGuid():N}"[..16];
+        await PhotoHubWebApplicationFactory.RegisterAndSignInAsync(
+            client,
+            userName,
+            $"{userName}@example.test",
+            "TestPass123",
+            ct);
+
+        var photoId = await GetFirstPhotoIdAsync(client, ct);
+        var csrfToken = await PhotoHubWebApplicationFactory.GetMetaCsrfTokenAsync(client, "/photos", ct);
+
+        // 1. Post comment (verifies AddCommentRequest model validation succeeds without record metadata exception)
+        int commentId;
+        using (var postReq = new HttpRequestMessage(HttpMethod.Post, $"/api/photos/{photoId}/comments"))
+        {
+            postReq.Headers.Add("X-CSRF-TOKEN", csrfToken);
+            postReq.Content = new StringContent(
+                """{"text":"Sharp lighting and composition!"}""",
+                Encoding.UTF8,
+                "application/json");
+
+            using var postRes = await client.SendAsync(postReq, ct);
+            postRes.StatusCode.Should().Be(HttpStatusCode.Created);
+
+            var commentJson = await postRes.Content.ReadAsStringAsync(ct);
+            using var doc = JsonDocument.Parse(commentJson);
+            commentId = doc.RootElement.GetProperty("id").GetInt32();
+            commentId.Should().BeGreaterThan(0);
+            doc.RootElement.GetProperty("text").GetString().Should().Be("Sharp lighting and composition!");
+        }
+
+        // 2. Delete comment
+        using (var delReq = new HttpRequestMessage(HttpMethod.Delete, $"/api/comments/{commentId}"))
+        {
+            delReq.Headers.Add("X-CSRF-TOKEN", csrfToken);
+            using var delRes = await client.SendAsync(delReq, ct);
+            delRes.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+
+        // 3. Report photo (verifies CreateReportRequest model validation succeeds)
+        using (var repReq = new HttpRequestMessage(HttpMethod.Post, $"/api/photos/{photoId}/reports"))
+        {
+            repReq.Headers.Add("X-CSRF-TOKEN", csrfToken);
+            repReq.Content = new StringContent(
+                """{"reason":"Duplicate test upload"}""",
+                Encoding.UTF8,
+                "application/json");
+
+            using var repRes = await client.SendAsync(repReq, ct);
+            repRes.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+    }
+
+    [Fact]
+    public async Task UploadPhoto_WithEmbeddedExifJpeg_ExtractsAndPersistsCameraMetadata()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var client = _factory.CreateNoRedirectClient();
+
+        var userName = $"exif_{Guid.NewGuid():N}"[..16];
+        await PhotoHubWebApplicationFactory.RegisterAndSignInAsync(
+            client,
+            userName,
+            $"{userName}@example.test",
+            "TestPass123",
+            ct);
+
+        var exifJpeg = BuildExifJpegBytes();
+        using var uploadResponse = await UploadPhotoAsync(client, exifJpeg, "camera-shot.jpg", "EXIF auto-detect test", ct);
+        uploadResponse.StatusCode.Should().Be(HttpStatusCode.Found);
+
+        var photoId = ExtractPhotoIdFromLocation(uploadResponse.Headers.Location!.ToString());
+
+        using var detailsResponse = await client.GetAsync(new Uri($"/api/photos/{photoId}", UriKind.Relative), ct);
+        detailsResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var json = await detailsResponse.Content.ReadAsStringAsync(ct);
+        using var doc = JsonDocument.Parse(json);
+        var camera = doc.RootElement.GetProperty("camera");
+        camera.GetProperty("manufacturer").GetString().Should().Be("Fujifilm");
+        camera.GetProperty("model").GetString().Should().Be("X-T5");
+        camera.GetProperty("iso").GetInt32().Should().Be(400);
+        camera.GetProperty("exposure").GetDouble().Should().BeApproximately(0.004, 0.0001);
+        camera.GetProperty("aperture").GetDouble().Should().BeApproximately(2.8, 0.01);
+        camera.GetProperty("focalLength").GetDouble().Should().BeApproximately(35.0, 0.1);
+    }
+
+    [Fact]
+    public async Task Login_WithEmailOrWhitespaceAroundUserName_Succeeds()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var client = _factory.CreateNoRedirectClient();
+
+        var userName = $"mail_{Guid.NewGuid():N}"[..16];
+        var email = $"{userName}@example.test";
+        const string Password = "TestPass123";
+
+        await PhotoHubWebApplicationFactory.RegisterAndSignInAsync(client, userName, email, Password, ct);
+
+        using var emailClient = _factory.CreateNoRedirectClient();
+        var token = await PhotoHubWebApplicationFactory.GetFormAntiforgeryTokenAsync(emailClient, "/Account/Login", ct);
+        using var form = new FormUrlEncodedContent(new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["UserName"] = $"  {email}  ",
+            ["Password"] = Password,
+            ["RememberMe"] = "false",
+            ["__RequestVerificationToken"] = token,
+        });
+
+        using var loginResponse = await emailClient.PostAsync(new Uri("/Account/Login", UriKind.Relative), form, ct);
+        loginResponse.StatusCode.Should().Be(HttpStatusCode.Found);
+        loginResponse.Headers.Location?.ToString().Should().Be("/");
+    }
+
+    private static byte[] BuildExifJpegBytes()
+    {
+        using var tiff = new MemoryStream();
+        using (var w = new BinaryWriter(tiff, Encoding.ASCII, leaveOpen: true))
+        {
+            // Little-endian TIFF header: "II", 42, IFD0 offset = 8
+            w.Write((byte)'I');
+            w.Write((byte)'I');
+            w.Write((ushort)42);
+            w.Write((uint)8);
+
+            // IFD0 at offset 8: 3 entries (Make, Model, ExifIFDPointer) -> 2 + 3*12 + 4 = 42 bytes -> ends at 50
+            const uint MakeOffset = 50;
+            var makeBytes = Encoding.ASCII.GetBytes("Fujifilm\0"); // 9 bytes -> pad to even (10)
+            const uint ModelOffset = MakeOffset + 10; // 60
+            var modelBytes = Encoding.ASCII.GetBytes("X-T5\0"); // 5 bytes -> pad to even (6)
+            const uint ExifIfdOffset = ModelOffset + 6; // 66
+
+            w.Write((ushort)3);
+            // Tag 0x010F Make (ASCII = 2)
+            w.Write((ushort)0x010F);
+            w.Write((ushort)2);
+            w.Write((uint)makeBytes.Length);
+            w.Write(MakeOffset);
+            // Tag 0x0110 Model (ASCII = 2)
+            w.Write((ushort)0x0110);
+            w.Write((ushort)2);
+            w.Write((uint)modelBytes.Length);
+            w.Write(ModelOffset);
+            // Tag 0x8769 ExifOffset (LONG = 4)
+            w.Write((ushort)0x8769);
+            w.Write((ushort)4);
+            w.Write((uint)1);
+            w.Write(ExifIfdOffset);
+            w.Write((uint)0); // Next IFD offset
+
+            w.Write(makeBytes);
+            w.Write((byte)0); // align to 60
+            w.Write(modelBytes);
+            w.Write((byte)0); // align to 66
+
+            // ExifSubIFD at offset 66: 4 entries -> 2 + 4*12 + 4 = 54 bytes -> ends at 120
+            const uint ExposureOffset = ExifIfdOffset + 54; // 120
+            const uint FNumberOffset = ExposureOffset + 8;  // 128
+            const uint FocalOffset = FNumberOffset + 8;     // 136
+
+            w.Write((ushort)4);
+            // Tag 0x829A ExposureTime (RATIONAL = 5): 1/250
+            w.Write((ushort)0x829A);
+            w.Write((ushort)5);
+            w.Write((uint)1);
+            w.Write(ExposureOffset);
+            // Tag 0x829D FNumber (RATIONAL = 5): 28/10
+            w.Write((ushort)0x829D);
+            w.Write((ushort)5);
+            w.Write((uint)1);
+            w.Write(FNumberOffset);
+            // Tag 0x8827 ISOSpeedRatings (SHORT = 3): inline value 400
+            w.Write((ushort)0x8827);
+            w.Write((ushort)3);
+            w.Write((uint)1);
+            w.Write((ushort)400);
+            w.Write((ushort)0);
+            // Tag 0x920A FocalLength (RATIONAL = 5): 35/1
+            w.Write((ushort)0x920A);
+            w.Write((ushort)5);
+            w.Write((uint)1);
+            w.Write(FocalOffset);
+            w.Write((uint)0); // Next IFD offset
+
+            // Rational payloads
+            w.Write((uint)1);
+            w.Write((uint)250);
+            w.Write((uint)28);
+            w.Write((uint)10);
+            w.Write((uint)35);
+            w.Write((uint)1);
+        }
+
+        var tiffBytes = tiff.ToArray();
+        var app1PayloadLength = 2 + 6 + tiffBytes.Length; // length field + "Exif\0\0" + TIFF
+
+        using var jpeg = new MemoryStream();
+        jpeg.Write([0xFF, 0xD8]); // SOI
+        jpeg.Write([0xFF, 0xE1, (byte)(app1PayloadLength >> 8), (byte)(app1PayloadLength & 0xFF)]);
+        jpeg.Write("Exif\0\0"u8);
+        jpeg.Write(tiffBytes);
+        jpeg.Write([0xFF, 0xD9]); // EOI
+        return jpeg.ToArray();
+    }
+
     private static async Task<HttpResponseMessage> UploadPhotoAsync(
         HttpClient client,
         byte[] fileBytes,

@@ -64,6 +64,10 @@ appsettings.*.local.json
 
 # Runtime user uploads (keep demo seed images tracked)
 **/wwwroot/uploads/
+**/wwwroot/data/avatars/**
+**/wwwroot/data/photos/**
+!**/wwwroot/data/photos/*/
+!**/wwwroot/data/photos/*/sample-*.jpg
 
 # Node / Frontend tooling
 node_modules/

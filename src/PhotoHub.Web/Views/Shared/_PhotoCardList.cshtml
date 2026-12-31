@@ -107,7 +107,7 @@
                 </button>
             </div>
 
-            <p v-if="post.description" class="is-size-6">
+            <p v-if="post.description" class="is-size-6 photo-card-description">
                 <a :href="`/users/${encodeURIComponent(post.owner.userName)}`" class="has-text-weight-semibold mr-1">{{ post.owner.userName }}</a>
                 <span>{{ post.description }}</span>
             </p>

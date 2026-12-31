@@ -61,15 +61,27 @@ public sealed partial class AccountController : Controller
             return View(model);
         }
 
+        var identifier = model.UserName.Trim();
+        var signInUserName = identifier;
+
+        if (identifier.Contains('@', StringComparison.Ordinal))
+        {
+            var userByEmail = await _userManager.FindByEmailAsync(identifier);
+            if (userByEmail?.UserName is not null)
+            {
+                signInUserName = userByEmail.UserName;
+            }
+        }
+
         var result = await _signInManager.PasswordSignInAsync(
-            model.UserName,
+            signInUserName,
             model.Password,
             model.RememberMe,
             lockoutOnFailure: true);
 
         if (result.Succeeded)
         {
-            LogUserLoggedIn(_logger, model.UserName);
+            LogUserLoggedIn(_logger, signInUserName);
             return RedirectToLocal(returnUrl);
         }
 

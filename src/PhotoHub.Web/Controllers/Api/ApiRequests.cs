@@ -4,14 +4,18 @@ using PhotoHub.Domain.Photos;
 
 namespace PhotoHub.Web.Controllers.Api;
 
-public sealed record AddCommentRequest(
-    [property: Required]
-    [property: StringLength(Comment.MaxTextLength)]
-    string Text);
+public sealed record AddCommentRequest
+{
+    [Required]
+    [StringLength(Comment.MaxTextLength)]
+    public string Text { get; init; } = string.Empty;
+}
 
-public sealed record CreateReportRequest(
-    [property: Required]
-    [property: StringLength(PhotoReport.MaxReasonLength)]
-    string Reason);
+public sealed record CreateReportRequest
+{
+    [Required]
+    [StringLength(PhotoReport.MaxReasonLength)]
+    public string Reason { get; init; } = string.Empty;
+}
 
 public sealed record VerificationStatusResponse(bool IsVerified);

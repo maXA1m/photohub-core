@@ -100,54 +100,98 @@ if (mountEl && bootData) {
         }
       }
 
-      async function extractExif(file) {
-        exifStatus.value = '';
-        try {
-          const data = await exifr.parse(file, [
-            'Make',
-            'Model',
-            'ISO',
-            'ExposureTime',
-            'FNumber',
-            'FocalLength',
-          ]);
+      function firstNumeric(value) {
+        if (Array.isArray(value)) {
+          return firstNumeric(value[0]);
+        }
+        const num = typeof value === 'number' ? value : Number(value);
+        return Number.isFinite(num) ? num : null;
+      }
 
-          if (!data) {
+      function cleanExifText(value) {
+        if (typeof value !== 'string') {
+          return '';
+        }
+        return value.replace(/\0/g, '').trim();
+      }
+
+      async function extractExif(file) {
+        clearCameraMetadata();
+        try {
+          const data = await exifr.parse(file, {
+            tiff: true,
+            exif: true,
+            gps: false,
+            mergeOutput: true,
+          });
+
+          if (!data || typeof data !== 'object') {
+            exifStatus.value = 'No EXIF camera metadata found in this image (you can enter it manually).';
             return;
           }
 
           let extractedCount = 0;
 
-          if (typeof data.Make === 'string' && data.Make.trim()) {
-            camera.manufacturer = data.Make.trim();
-            extractedCount += 1;
-          }
-          if (typeof data.Model === 'string' && data.Model.trim()) {
-            camera.model = data.Model.trim();
-            extractedCount += 1;
-          }
-          if (typeof data.ISO === 'number' && Number.isFinite(data.ISO) && data.ISO > 0) {
-            camera.iso = Math.round(data.ISO);
-            extractedCount += 1;
-          }
-          if (typeof data.ExposureTime === 'number' && Number.isFinite(data.ExposureTime) && data.ExposureTime > 0) {
-            camera.exposure = Number(data.ExposureTime.toFixed(5));
-            extractedCount += 1;
-          }
-          if (typeof data.FNumber === 'number' && Number.isFinite(data.FNumber) && data.FNumber > 0) {
-            camera.aperture = Number(data.FNumber.toFixed(2));
-            extractedCount += 1;
-          }
-          if (typeof data.FocalLength === 'number' && Number.isFinite(data.FocalLength) && data.FocalLength > 0) {
-            camera.focalLength = Number(data.FocalLength.toFixed(1));
+          const make = cleanExifText(data.Make);
+          if (make) {
+            camera.manufacturer = make;
             extractedCount += 1;
           }
 
-          if (extractedCount > 0) {
-            exifStatus.value = `Auto-filled ${extractedCount} EXIF field${extractedCount === 1 ? '' : 's'} from image.`;
+          const model = cleanExifText(data.Model);
+          if (model) {
+            camera.model = model;
+            extractedCount += 1;
           }
+
+          const iso = firstNumeric(
+            data.ISO ??
+              data.ISOSpeedRatings ??
+              data.PhotographicSensitivity ??
+              data.RecommendedExposureIndex ??
+              data.StandardOutputSensitivity,
+          );
+          if (iso !== null && iso >= 1 && iso <= 1_000_000) {
+            camera.iso = Math.round(iso);
+            extractedCount += 1;
+          }
+
+          let exposure = firstNumeric(data.ExposureTime);
+          if (exposure === null || exposure <= 0) {
+            const shutterSpeed = firstNumeric(data.ShutterSpeedValue);
+            if (shutterSpeed !== null) {
+              exposure = Math.pow(2, -shutterSpeed);
+            }
+          }
+          if (exposure !== null && exposure > 0) {
+            camera.exposure = Number(exposure.toFixed(6));
+            extractedCount += 1;
+          }
+
+          let aperture = firstNumeric(data.FNumber);
+          if (aperture === null || aperture <= 0) {
+            const apertureValue = firstNumeric(data.ApertureValue);
+            if (apertureValue !== null) {
+              aperture = Math.pow(2, apertureValue / 2);
+            }
+          }
+          if (aperture !== null && aperture > 0 && aperture <= 128) {
+            camera.aperture = Number(aperture.toFixed(2));
+            extractedCount += 1;
+          }
+
+          const focalLength = firstNumeric(data.FocalLength ?? data.FocalLengthIn35mmFormat);
+          if (focalLength !== null && focalLength >= 3) {
+            camera.focalLength = Number(focalLength.toFixed(1));
+            extractedCount += 1;
+          }
+
+          exifStatus.value =
+            extractedCount > 0
+              ? `Auto-filled ${extractedCount} EXIF field${extractedCount === 1 ? '' : 's'} from image.`
+              : 'No EXIF camera metadata found in this image (you can enter it manually).';
         } catch {
-          // Image may not include EXIF headers; ignore silently.
+          exifStatus.value = 'No EXIF camera metadata found in this image (you can enter it manually).';
         }
       }
 
