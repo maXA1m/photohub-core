@@ -1,0 +1,23 @@
+@model ExternalLoginsViewModel
+@{
+    ViewData["Title"] = "External logins";
+}
+<h1>External logins</h1>
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <p role="status">@Model.StatusMessage</p>
+}
+@foreach (var login in Model.CurrentLogins)
+{
+    <div>
+        <span>@login.LoginProvider</span>
+        @if (Model.ShowRemoveButton)
+        {
+            <form asp-action="RemoveLogin" method="post">
+                <input name="LoginProvider" value="@login.LoginProvider" type="hidden" />
+                <input name="ProviderKey" value="@login.ProviderKey" type="hidden" />
+                <button type="submit">Remove</button>
+            </form>
+        }
+    </div>
+}

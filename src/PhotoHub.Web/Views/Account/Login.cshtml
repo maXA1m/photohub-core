@@ -1,0 +1,12 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Log in";
+}
+<h1>Log in</h1>
+<form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
+    <div asp-validation-summary="All"></div>
+    <input asp-for="UserName" />
+    <input asp-for="Password" />
+    <input asp-for="RememberMe" />
+    <button type="submit">Log in</button>
+</form>

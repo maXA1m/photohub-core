@@ -1,0 +1,22 @@
+@model IndexViewModel
+@{
+    ViewData["Title"] = "Profile";
+}
+<h1>Profile</h1>
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <p role="status">@Model.StatusMessage</p>
+}
+<form asp-action="Index" method="post">
+    <div asp-validation-summary="All"></div>
+    <input asp-for="RealName" />
+    <textarea asp-for="About"></textarea>
+    <input asp-for="Website" />
+    <select asp-for="Gender" asp-items="Html.GetEnumSelectList<Gender>()"></select>
+    <input asp-for="IsPrivate" />
+    <button type="submit">Save</button>
+</form>
+<form asp-action="ChangeAvatar" method="post" enctype="multipart/form-data">
+    <input type="file" name="avatar" />
+    <button type="submit">Update avatar</button>
+</form>

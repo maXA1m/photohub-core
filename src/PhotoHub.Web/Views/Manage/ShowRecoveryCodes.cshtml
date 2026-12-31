@@ -1,0 +1,11 @@
+@model ShowRecoveryCodesViewModel
+@{
+    ViewData["Title"] = "Recovery codes";
+}
+<h1>Recovery codes</h1>
+<ul>
+    @foreach (var code in Model.RecoveryCodes)
+    {
+        <li><code>@code</code></li>
+    }
+</ul>

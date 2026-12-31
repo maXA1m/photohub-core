@@ -1,0 +1,10 @@
+@model PhotoDto
+@{
+    ViewData["Title"] = $"Photo #{Model.Id}";
+}
+<article data-photo-id="@Model.Id">
+    <img src="@Model.ImageUrl" alt="@Model.Description" />
+    <p>@Model.Description</p>
+    <p>By <a asp-controller="Users" asp-action="Details" asp-route-userName="@Model.Owner.UserName">@Model.Owner.UserName</a></p>
+    <p>Views: @Model.CountViews | Likes: @Model.Likes.Count</p>
+</article>

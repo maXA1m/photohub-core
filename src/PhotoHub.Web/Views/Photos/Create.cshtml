@@ -1,0 +1,13 @@
+@model CreatePhotoViewModel
+@{
+    ViewData["Title"] = "Upload Photo";
+}
+<h1>Upload Photo</h1>
+<form asp-action="Create" method="post" enctype="multipart/form-data">
+    <div asp-validation-summary="All"></div>
+    <input type="file" name="file" />
+    <input asp-for="Filter" />
+    <textarea asp-for="Description"></textarea>
+    <input asp-for="Tags" />
+    <button type="submit">Upload</button>
+</form>

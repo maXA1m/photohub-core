@@ -1,0 +1,10 @@
+@model TwoFactorAuthenticationViewModel
+@{
+    ViewData["Title"] = "Two-factor authentication";
+}
+<h1>Two-factor authentication</h1>
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <p role="status">@Model.StatusMessage</p>
+}
+<p>Enabled: @Model.Is2faEnabled | Recovery codes remaining: @Model.RecoveryCodesLeft</p>

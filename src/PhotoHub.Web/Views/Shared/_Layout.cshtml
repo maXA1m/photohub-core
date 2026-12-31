@@ -1,0 +1,41 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    var theme = PhotoHub.Web.Extensions.ThemeCookieHelper.ReadOrDefault(Context.Request);
+    var csrfToken = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+}
+<!DOCTYPE html>
+<html lang="en" data-theme="@theme.Mode.ToString().ToLowerInvariant()" data-accent="@theme.Accent.ToString().ToLowerInvariant()">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="csrf-token" content="@csrfToken" />
+    <title>@ViewData["Title"] - PhotoHub</title>
+</head>
+<body>
+    <header>
+        <nav>
+            <a asp-controller="Home" asp-action="Index">PhotoHub</a>
+            <a asp-controller="Photos" asp-action="Index">Explore</a>
+            <a asp-controller="Home" asp-action="About">About</a>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a asp-controller="Home" asp-action="Search">Search</a>
+                <a asp-controller="Photos" asp-action="Create">Upload</a>
+                <a asp-controller="Manage" asp-action="Index">Manage</a>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit">Log out</button>
+                </form>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Login">Log in</a>
+                <a asp-controller="Account" asp-action="Register">Register</a>
+            }
+        </nav>
+    </header>
+    <main>
+        @RenderBody()
+    </main>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
