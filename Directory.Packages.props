@@ -17,7 +17,7 @@
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.Facebook" Version="10.0.16" />
 
     <!-- EXIF Metadata -->
-    <PackageVersion Include="MetadataExtractor" Version="2.9.3" />
+    <PackageVersion Include="MetadataExtractor" Version="2.10.0" />
 
     <!-- Testing -->
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
