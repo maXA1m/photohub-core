@@ -1,0 +1,50 @@
+﻿name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-and-test:
+    name: build-and-test
+    runs-on: ubuntu-latest
+    env:
+      CI: true
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore PhotoHub.slnx
+
+      - name: Build (Release, warnings as errors)
+        run: dotnet build PhotoHub.slnx --no-restore -c Release -warnaserror
+
+      - name: Test
+        run: |
+          if find tests -name '*Tests.cs' | grep -q .; then
+            dotnet test --solution PhotoHub.slnx --no-build -c Release
+          else
+            echo "No test files yet in scaffold PR; skipping test execution."
+          fi
+
+      - name: Verify frontend ES modules syntax
+        run: |
+          if [ -d src/PhotoHub.Web/wwwroot/js ]; then
+            find src/PhotoHub.Web/wwwroot/js -type f -name '*.js' -print0 | xargs -0 -n1 node --check
+          fi

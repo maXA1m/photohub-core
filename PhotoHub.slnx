@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PhotoHub.Domain/PhotoHub.Domain.csproj" />
+    <Project Path="src/PhotoHub.Application/PhotoHub.Application.csproj" />
+    <Project Path="src/PhotoHub.Infrastructure/PhotoHub.Infrastructure.csproj" />
+    <Project Path="src/PhotoHub.Web/PhotoHub.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PhotoHub.Domain.Tests/PhotoHub.Domain.Tests.csproj" />
+    <Project Path="tests/PhotoHub.Application.Tests/PhotoHub.Application.Tests.csproj" />
+    <Project Path="tests/PhotoHub.Web.IntegrationTests/PhotoHub.Web.IntegrationTests.csproj" />
+  </Folder>
+</Solution>
