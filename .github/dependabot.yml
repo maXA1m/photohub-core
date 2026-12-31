@@ -1,0 +1,36 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      microsoft-dotnet:
+        patterns:
+          - "Microsoft.*"
+      testing:
+        patterns:
+          - "xunit*"
+          - "NSubstitute"
+          - "AwesomeAssertions"
+      analyzers:
+        patterns:
+          - "Meziantou.Analyzer"
+
+  - package-ecosystem: npm
+    directory: /src/PhotoHub.Web
+    schedule:
+      interval: monthly
+    groups:
+      frontend-vendors:
+        patterns:
+          - "*"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns:
+          - "*"
